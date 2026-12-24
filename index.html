@@ -2,322 +2,2073 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My summary | SMART Patient App</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>Euvo | A Clear Summary Of Your Heart Health</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 40rem; line-height: 1.45; padding: 0 1rem; }
-    section { margin-top: 1.5rem; }
-    h2 { font-size: 1.1rem; margin-bottom: 0.3rem; }
-    ul { margin: 0.2rem 0 0; padding-left: 1.2rem; }
-    button, textarea { font: inherit; }
-    textarea { width: 100%; min-height: 6rem; }
-    .error { color: #8a1f1f; }
-    .muted { color: #444; }
-    #qr { display: none; margin-top: 0.75rem; }
+    @font-face { font-family: "Inter Variable"; src: url("https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.3.2/files/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
+    /* ========== Every page ========== */
+    :root {
+      --bg: #fcfdff; --panel: #ffffff; --bar: #ffffff; --line: #e5e8f2; --line2: #eef0f7; --edge: #d3daea;
+      --ink: #0f1728; --ink2: #46516a; --ink3: #5f6980;
+      --blue: #2563eb; --blue-ink: #1d4ed8; --blue-soft: #eaf1ff;
+      --rose: #e11d48; --violet: #7c3aed;
+      --sweep: linear-gradient(90deg, #e11d48, #7c3aed 55%, #2563eb);
+      --red-ink: #b42318; --red-soft: #fef3f2; --red-line: #fecdca;
+      --amber: #e39a16; --amber-ink: #b54708; --amber-soft: #fffaeb; --amber-line: #f3dcae;
+      --green-ink: #067647; --green-soft: #ecfdf3; --green-line: #d3ecdc;
+      --gap: .8rem;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+    html { scroll-padding-top: 4.6rem; }
+    body { background: var(--bg); color: var(--ink); font: 1rem/1.45 "Inter Variable", Inter, -apple-system, system-ui, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+    /* The colored background stays still while the page scrolls. */
+    body::before { content: ""; position: fixed; z-index: -1; inset: 0; background: radial-gradient(50rem 34rem at 100% 0, #dbe8ff, transparent 66%), radial-gradient(42rem 30rem at 0 100%, #ffe0e4, transparent 66%), radial-gradient(36rem 24rem at 55% 100%, #e9e2ff, transparent 66%); }
+    body:has(.tabs)::before { opacity: .55; }
+    .sweep { background: var(--sweep); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    a { color: var(--blue-ink); }
+    b { font-weight: 660; }
+    h2 { font-size: 1.08rem; font-weight: 700; letter-spacing: -.015em; line-height: 1.3; }
+    h3 { font-size: .98rem; font-weight: 690; line-height: 1.35; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    ul { list-style: none; }
+    :focus-visible { outline: 3px solid #7aa2ff; outline-offset: 2px; border-radius: 6px; }
+    .shapes { position: absolute; width: 0; height: 0; }
+    .ic { flex: none; display: block; width: var(--size, 18px); height: var(--size, 18px); fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* Top bar */
+    .top { background: var(--bar); border-bottom: 1px solid var(--line); }
+    .top::before { content: ""; display: block; height: 4px; background: var(--sweep); }
+    .top-in { max-width: 70rem; margin: 0 auto; padding: .7rem .9rem .75rem 1.1rem; display: flex; align-items: center; gap: .6rem; }
+    .logo { --size: 42px; }
+    .brand { min-width: 0; }
+    .brand b { display: block; font-size: 1.08rem; font-weight: 720; letter-spacing: -.02em; line-height: 1.2; }
+    .brand small { display: block; font-size: .77rem; font-weight: 550; line-height: 1.35; color: var(--ink3); }
+    .end { margin-left: auto; display: flex; align-items: center; gap: .15rem; }
+    .chip { display: inline-flex; align-items: center; gap: .4rem; height: 2.1rem; padding: 0 .75rem; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-size: .84rem; font-weight: 550; color: var(--ink2); white-space: nowrap; }
+    .chip b { color: var(--ink); }
+    .chip .ic { --size: 16px; }
+    .dot { width: 8px; height: 8px; margin: 0 .15rem; border-radius: 50%; background: #17b26a; box-shadow: 0 0 0 3px #d1fadf; }
+    .icon-button { width: 2.5rem; height: 2.75rem; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--ink2); }
+    .icon-button .ic { --size: 20px; }
+    .face { flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(145deg, #dbe7ff, #b9cffb); color: #1e3a8a; font-weight: 700; font-size: .95rem; letter-spacing: .01em; }
+
+    /* Buttons to each part. A phone shows the ".low" ones in a bar at the bottom, and leaves out the ".extra" ones. */
+    .tabs { position: sticky; z-index: 5; top: 0; background: var(--bar); border-bottom: 1px solid var(--line); }
+    .tabs-in { display: grid; grid-template-columns: repeat(4, 1fr); }
+    .tabs a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; height: 3.7rem; font-size: .75rem; font-weight: 620; color: var(--ink3); text-decoration: none; white-space: nowrap; }
+    .tabs a[aria-current="true"] { color: var(--blue-ink); }
+    .tabs .ic { --size: 23px; }
+
+    /* Page, cards and words */
+    main { max-width: 70rem; margin: 0 auto; padding: .9rem 1rem; display: grid; gap: var(--gap); }
+    main > * { min-width: 0; }
+    footer { max-width: 70rem; margin: 0 auto; padding: .3rem 1.1rem 1.2rem; font-size: .86rem; color: var(--ink3); }
+    footer p { margin-bottom: .2rem; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 14px 34px -18px rgba(30, 58, 138, .28); padding: .95rem 1rem; }
+    .hd { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem .55rem; margin-bottom: .55rem; }
+    .hd .ic { --size: 20px; color: var(--ink2); }
+    .hd .tag { margin-left: auto; }
+    .tag { font-size: .72rem; font-weight: 640; border-radius: 7px; padding: .1rem .4rem; background: #eef1f7; color: var(--ink2); white-space: nowrap; }
+    .tag:empty { display: none; }
+    .note { font-size: .9rem; line-height: 1.42; color: var(--ink2); }
+    .error { color: var(--red-ink); font-weight: 600; }
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.9rem; padding: 0 1.1rem; border-radius: 13px; border: 1px solid var(--edge); background: #fff; color: var(--blue-ink); font-weight: 660; font-size: .96rem; text-decoration: none; box-shadow: 0 1px 2px rgba(16, 24, 40, .05); }
+    .button:hover { filter: brightness(.97); }
+    .button:disabled { opacity: .6; cursor: wait; }
+    .button.main { border: 0; background: linear-gradient(90deg, var(--rose), var(--violet)); color: #fff; box-shadow: 0 12px 26px -10px rgba(124, 58, 237, .7); }
+    .full { width: 100%; }
+
+    @media (max-width: 54.99rem) {
+      .tabs .extra { display: none; }
+      .tabs .low { position: fixed; bottom: 0; left: calc(var(--place) * 100% / 3); width: calc(100% / 3); height: calc(4.1rem + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: #fff; border-top: 1px solid var(--line); font-size: .78rem; }
+      .above-bar { padding-bottom: calc(5.8rem + env(safe-area-inset-bottom)); }
+    }
+    @media (min-width: 55rem) {
+      :root { --gap: 1.05rem; }
+      html { scroll-behavior: smooth; }
+      h2 { font-size: 1.16rem; }
+      .top-in { padding: 1rem 1.75rem; }
+      .brand b { font-size: 1.3rem; }
+      .brand small { font-size: .92rem; font-weight: 500; }
+      .end { gap: .6rem; }
+      .tabs-in { max-width: 70rem; margin: 0 auto; padding: 0 1.1rem; display: flex; justify-content: space-between; }
+      .tabs a { flex-direction: row; gap: .4rem; height: 3.2rem; padding: 0 .65rem; font-size: .95rem; border-bottom: 3px solid transparent; }
+      .tabs a[aria-current="true"] { border-color: var(--blue); }
+      .tabs a:hover { color: var(--blue-ink); }
+      .tabs .ic { --size: 18px; }
+      main { padding: 1.4rem 1.75rem; }
+      footer { padding: 0 1.75rem 2rem; }
+      .card { padding: 1.15rem 1.5rem 1.3rem; }
+      .hd { margin-bottom: .8rem; }
+      .tag { font-size: .8rem; }
+    }
+    @media (min-width: 55rem) and (max-width: 65rem) { .tabs .ic { display: none; } }
+
+    /* ========== Parts that the patient page and the clinician page both show ========== */
+
+    /* Doctors, beside the patient's name on a computer */
+    .docs { margin-top: .5rem; }
+    .doc { display: grid; grid-template-columns: 1fr auto; gap: 0 .6rem; align-items: center; padding: .45rem 0 .55rem; border-top: 1px solid var(--line2); }
+    .doc b, .doc small { display: block; line-height: 1.35; }
+    .doc small, .number { font-size: .9rem; color: var(--ink2); }
+    .number { display: block; text-decoration: none; }
+    .call { width: 2.75rem; height: 2.75rem; border-radius: 50%; display: grid; place-items: center; background: var(--blue-soft); color: var(--blue-ink); }
+    .role { display: flex; align-items: center; gap: .4rem; font-size: .84rem; font-weight: 640; color: var(--ink3); }
+
+    /* Red box for allergies, amber box for answers to review */
+    .alert { border: 1px solid; border-radius: 18px; padding: .65rem 1rem .7rem 1.1rem; }
+    .alert .role { margin-bottom: .15rem; }
+    .alert p { line-height: 1.4; overflow-wrap: anywhere; }
+    .alert small { display: block; font-size: .88rem; color: var(--ink2); }
+    .alert.red { background: var(--red-soft); border-color: var(--red-line); box-shadow: inset 4px 0 0 #d92d20; }
+    .alert.red .role { color: var(--red-ink); }
+    .alert.amber { background: var(--amber-soft); border-color: var(--amber-line); box-shadow: inset 4px 0 0 var(--amber); }
+    .alert.amber .role { color: #8a4b00; }
+
+    /* A part with nothing to show */
+    .missing b { display: block; font-size: 1.2rem; font-weight: 700; letter-spacing: -.02em; }
+    .missing p { font-size: .94rem; color: var(--ink2); }
+    .missing .button { margin-top: .6rem; }
+
+    /* The newest EF in large type, and the line charts */
+    .big { font-size: 3.5rem; font-weight: 740; letter-spacing: -.045em; line-height: 1; }
+    .big small { font-size: .48em; font-weight: 680; letter-spacing: -.02em; }
+    .ef-words { font-size: .92rem; line-height: 1.38; color: var(--ink2); }
+    .ef-words b, .ef-words span { display: block; }
+    .ef-words b { color: var(--ink); }
+    .chart { display: block; width: 100%; height: auto; margin: .7rem 0 .45rem; }
+    .chart text { font-size: 12.5px; fill: var(--ink3); }
+    .chart .grid { stroke: var(--line); }
+    .chart .line { fill: none; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+    .chart .point { stroke: #fff; stroke-width: 2; }
+    .chart .label { font-size: 14.5px; font-weight: 700; fill: var(--ink); stroke: #fff; stroke-width: 4; paint-order: stroke; }
+
+    /* One vital sign. --color is set for each. On a computer, the weight has its graph on the right. */
+    .vital { min-width: 0; padding: .85rem 1rem; border: 1px solid var(--line); border-radius: 14px; background: linear-gradient(180deg, color-mix(in srgb, var(--color) 6%, #fff), #fff 46%); }
+    .vital-name { display: flex; align-items: center; gap: .55rem; font-weight: 660; line-height: 1.2; }
+    .badge { flex: none; width: 2rem; height: 2rem; border-radius: 9px; display: grid; place-items: center; color: #fff; background: var(--color); }
+    .value { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .5rem; margin-top: .3rem; }
+    .value b { font-size: 1.5rem; font-weight: 720; letter-spacing: -.02em; line-height: 1.25; }
+    .value b.none { font-size: 1.05rem; letter-spacing: 0; color: var(--ink2); }
+    .value small { font-size: .84rem; font-weight: 640; letter-spacing: 0; }
+    .value span, .change { font-size: .9rem; color: var(--ink2); }
+
+    /* Lists with a date, a name and a status. A line that opens shows the rest. */
+    .ln { display: flex; flex-wrap: wrap; column-gap: .3rem; padding: .5rem 0; border-top: 1px solid var(--line2); }
+    .ln b { order: -1; flex: 0 0 100%; line-height: 1.35; overflow-wrap: anywhere; }
+    .ln span { font-size: .9rem; color: var(--ink2); }
+    .stay-dates { font-size: 1.12rem; font-weight: 690; letter-spacing: -.01em; }
+    .facts { margin-top: .5rem; }
+    .facts div { display: flex; padding: .5rem 0; border-top: 1px solid var(--line2); }
+    .facts dt { flex: 0 0 5.6rem; font-size: .9rem; font-weight: 600; color: var(--ink3); }
+    .facts dd { font-weight: 660; line-height: 1.35; }
+    details { margin: .55rem 0 -.45rem; }
+    summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; font-weight: 640; font-size: .95rem; border-top: 1px solid var(--line2); }
+    summary::-webkit-details-marker { display: none; }
+    summary .ic { --size: 19px; color: var(--ink3); transition: transform .15s; }
+    details[open] summary .ic { transform: rotate(90deg); }
+
+    /* Lab panels. Blue is low, green is the usual range, amber is high. */
+    .box { border: 1px solid; border-radius: 14px; padding: .8rem 1rem; }
+    .box.good { background: #f4faf6; border-color: var(--green-line); }
+    .box.warn { background: var(--amber-soft); border-color: var(--amber-line); }
+    .box b { font-size: 1.05rem; }
+    .key { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; margin-top: .5rem; font-size: .88rem; color: var(--ink2); }
+    .flag { display: inline-flex; align-items: center; gap: .25rem; font-size: .82rem; font-weight: 660; border-radius: 999px; padding: .1rem .55rem .1rem .4rem; white-space: nowrap; }
+    .flag .ic { --size: 14px; }
+    .flag.ok { color: var(--green-ink); background: #e6f8ee; }
+    .flag.high { color: #8a4b00; background: #fff0cf; }
+    .flag.low { color: #155e9c; background: #e2f1fd; }
+    .panel { margin-top: 1.3rem; }
+    .panel h3 { margin-bottom: .1rem; }
+    .date { font-size: .86rem; color: var(--ink2); margin-bottom: .45rem; }
+
+    /* Tables. On a phone, a ".stack" table shows each row as a block. */
+    .sheet { width: 100%; border-collapse: collapse; }
+    .sheet th { text-align: left; vertical-align: bottom; font-size: .82rem; font-weight: 620; color: var(--ink3); padding: .3rem .6rem .3rem 0; }
+    .sheet td { vertical-align: baseline; font-size: .94rem; line-height: 1.4; color: var(--ink2); border-top: 1px solid var(--line2); padding: .42rem .6rem .42rem 0; }
+    .sheet b { color: var(--ink); }
+    .under { display: block; font-size: .8rem; }
+    .sheet + .note { margin-top: .6rem; }
+    .studies td.conclusion { color: var(--ink); overflow-wrap: anywhere; }
+
+    @media (max-width: 54.99rem) {
+      .ln span:nth-of-type(2)::before { content: "· "; }
+      .stack, .stack tbody { display: block; }
+      .stack thead { display: none; }
+      .stack tr { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 .8rem; padding: .6rem 0; border-top: 1px solid var(--line2); }
+      .stack :is(th, td) { padding: 0; border: 0; }
+      .studies .when { order: 1; font-size: .88rem; }
+      .studies .conclusion { order: 2; grid-column: 1 / -1; }
+    }
+    @media (min-width: 55rem) {
+      .identity { display: flex; gap: 1.4rem; }
+      .identity > div { flex: 1; min-width: 0; }
+      .docs { flex: 0 0 17.5rem; margin: 0; padding-left: 1.6rem; border-left: 1px solid var(--line); }
+      .doc { padding: .7rem 0; }
+      .doc:first-child { border-top: 0; padding-top: 0; }
+      .alert { padding: .8rem 1.5rem .9rem; }
+      .big { font-size: 4.2rem; }
+      .weight { display: grid; grid-template-columns: var(--words) 1fr; gap: 1.2rem; align-items: center; }
+      .ln { display: grid; grid-template-columns: var(--when) 1fr auto; column-gap: .8rem; align-items: baseline; padding: .55rem 0; }
+      .ln:first-child { border-top: 0; }
+      .ln b { order: 0; }
+      .ln span:nth-of-type(2) { max-width: 24rem; text-align: right; overflow-wrap: anywhere; }
+      .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(17.5rem, 1fr)); gap: 0 1.6rem; }
+      .sheet th, .studies .when, .studies .study { white-space: nowrap; }
+      .studies :is(th, td) { padding-right: 1.4rem; }
+      .studies .conclusion { width: 100%; }
+    }
+
+    /* ========== Patient page ========== */
+    .patient-page { --words: 15rem; --when: 6.6rem; display: grid; gap: var(--gap); }
+    .history { display: grid; gap: var(--gap); }
+    .patient-page > *, .history > * { min-width: 0; }
+    .page-title { font-size: 1.3rem; font-weight: 760; letter-spacing: -.03em; line-height: 1.2; margin-bottom: .55rem; }
+    .patient-page .hd > .ic { --size: 1.65rem; padding: .28rem; margin-right: -.1rem; border-radius: 8px; background: var(--blue-soft); color: var(--blue-ink); }
+    .who div { display: grid; grid-template-columns: 8.2rem 1fr; column-gap: .8rem; align-items: baseline; padding: .4rem 0; border-top: 1px solid var(--line2); }
+    .who dt { font-size: .9rem; font-weight: 600; color: var(--ink2); }
+    .who dd { font-weight: 660; overflow-wrap: anywhere; }
+    .who h1 { font-size: 1.35rem; font-weight: 720; letter-spacing: -.02em; line-height: 1.25; }
+    .ef-side { display: flex; align-items: flex-end; gap: .9rem; }
+
+    /* Vital signs: one tile for each */
+    .period { display: flex; align-items: baseline; flex-wrap: wrap; gap: .1rem .7rem; margin-bottom: .7rem; }
+    .vitals { display: grid; gap: .8rem; }
+    .numbers { display: grid; grid-template-columns: 1fr 1.1fr; gap: .8rem; align-items: center; margin-top: .3rem; }
+    .numbers .value > * { flex-basis: 100%; }
+    .average { padding: .5rem .7rem; border-radius: 10px; background: color-mix(in srgb, var(--color) 9%, #fff); }
+    .average span { display: block; font-size: .8rem; color: var(--ink2); }
+    .usual { font-size: .82rem; color: var(--ink2); margin-top: .5rem; }
+
+    /* Lab results: a bar shows where each number sits */
+    .test { border-top: 1px solid var(--line2); padding: .6rem 0 .65rem; }
+    .test-top, .test-foot { display: flex; justify-content: space-between; gap: .7rem; line-height: 1.3; }
+    .test-top { align-items: baseline; }
+    .test-top strong { font-weight: 720; white-space: nowrap; }
+    .test-top small { font-size: .84rem; font-weight: 560; color: var(--ink2); }
+    .test-top span { font-size: .92rem; color: var(--ink2); white-space: nowrap; }
+    .test-foot { align-items: center; margin-top: .3rem; font-size: .86rem; color: var(--ink2); }
+    .range { position: relative; display: flex; gap: 2px; height: .5rem; margin: .55rem 0 .2rem; border-radius: 9px; }
+    .range i { background: #9fe0bb; }
+    .range i.ok { flex-grow: 1; }
+    .range i.low { background: #b9dcf7; }
+    .range i.high { background: #fcd98b; }
+    .range i:first-child { border-radius: 9px 0 0 9px; }
+    .range i:last-of-type { border-radius: 0 9px 9px 0; }
+    .range u { position: absolute; top: 50%; width: .95rem; height: .95rem; margin: -.475rem 0 0 -.475rem; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgba(15, 23, 40, .35); }
+    .range u.ok { background: #12915a; }
+    .range u.high { background: #d98200; }
+    .range u.low { background: #2f86d1; }
+
+    /* Medicine check: three answers for each medicine */
+    .list-title { font-size: .88rem; font-weight: 660; color: var(--ink2); margin-bottom: .35rem; }
+    .med + .list-title { margin-top: 1.2rem; }
+    .med { border-top: 1px solid var(--line2); padding: .6rem 0 .7rem; }
+    .med b { display: block; line-height: 1.32; overflow-wrap: anywhere; }
+    .med small { font-size: .88rem; color: var(--ink3); }
+    .choices { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: .4rem; margin-top: .45rem; }
+    .choices label { position: relative; }
+    .choices input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    .choices span { height: 2.75rem; padding: 0 .3rem; display: flex; align-items: center; justify-content: center; gap: .25rem; border: 1px solid var(--edge); border-radius: 11px; background: #fff; color: var(--ink2); font-size: .9rem; font-weight: 630; white-space: nowrap; }
+    .choices .ic { --size: 15px; }
+    .choices label:hover span { border-color: #98a2b3; }
+    .choices input:not(:checked) + span .ic { display: none; }
+    .choices input:focus-visible + span { outline: 3px solid #7aa2ff; outline-offset: 2px; }
+    .choices .taking input:checked + span { background: var(--green-soft); border-color: #75c99a; color: var(--green-ink); }
+    .choices :is(.not-taking, .not-sure) input:checked + span { background: var(--amber-soft); border-color: #f5c26b; color: var(--amber-ink); }
+
+    /* Share */
+    .qr { width: 15rem; max-width: 100%; margin: .3rem auto .8rem; padding: .85rem; border: 1px solid var(--line); border-radius: 18px; background: #fff; }
+    .qr :is(canvas, img) { width: 100%; height: auto; }
+    .qr-empty { width: 15rem; max-width: 100%; margin: .3rem auto .8rem; aspect-ratio: 1; border: 1.5px dashed var(--edge); border-radius: 18px; background: #f8f9fe; color: var(--ink3); display: grid; place-content: center; justify-items: center; gap: .6rem; text-align: center; font-size: .9rem; font-weight: 580; }
+    .qr-empty .ic { --size: 46px; }
+    .included { margin-bottom: .9rem; font-weight: 570; font-size: .95rem; }
+    .included li { display: flex; align-items: center; gap: .5rem; padding: .18rem 0; }
+    .included .ic { color: var(--green-ink); }
+    .status { font-size: .92rem; font-weight: 600; margin-top: .7rem; text-align: center; }
+    .pair { display: grid; gap: .5rem; margin-top: .6rem; text-align: center; }
+    .lock { display: flex; gap: .5rem; margin-top: .8rem; }
+
+    /* On a phone, Heart History, Medicines and Share are separate screens. */
+    @media (max-width: 54.99rem) { .screen:not(.current) { display: none; } }
+    @media (min-width: 55rem) {
+      .patient-page .hd > .ic { --size: 2.2rem; padding: .45rem; margin: 0; border-radius: 11px; }
+      .patient-page { grid-template-columns: 1.72fr 1fr; align-items: start; }
+      .history { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; }
+      .wide { grid-column: 1 / -1; }
+      .face.large { width: 4.4rem; height: 4.4rem; font-size: 1.5rem; box-shadow: 0 0 0 4px #fff, 0 0 0 5px var(--line); }
+      .who div { grid-template-columns: 9.5rem 1fr; }
+      .who h1 { font-size: 1.6rem; }
+      .who + .note { margin-top: .6rem; }
+      .ef-patient { display: grid; grid-template-columns: 17rem 1fr; gap: .6rem 1.6rem; align-items: end; }
+      .ef-patient .chart { grid-row: span 2; }
+      .ef-patient .note { align-self: start; }
+      .ef-side { flex-direction: column; align-items: flex-start; gap: .6rem; }
+      .vitals { grid-template-columns: repeat(5, 1fr); }
+      .vitals .weight { grid-column: 1 / -1; }
+      .vital-name { min-height: 2.6rem; }
+      .numbers { display: block; }
+      .average { margin-top: .6rem; }
+      .med { display: grid; grid-template-columns: 1fr auto; gap: 1rem; align-items: center; padding: .5rem 0; }
+      .choices { display: flex; margin: 0; }
+      .choices span { height: 2.35rem; padding: 0 .8rem; border-radius: 9px; font-size: .88rem; }
+    }
+
+    /* ========== Clinician page ========== */
+    .doctor { background: #0a1228; border: 0; color: #fff; }
+    .doctor small { color: #bccaea; }
+    .doctor .chip { border-color: #33406a; background: none; color: #bccaea; }
+    .doctor :is(.chip b, .icon-button) { color: #fff; }
+    .clinician-page .hd .ic { color: var(--blue-ink); }
+    .clinician-page { --words: 11.5rem; --when: 5.6rem; display: grid; gap: var(--gap); }
+    .clinician-page > * { min-width: 0; }
+    .strip { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem 1rem; }
+    .strip div:is(:first-child, :last-child) { grid-column: 1 / -1; }
+    .strip dt { font-size: .82rem; font-weight: 600; color: var(--ink2); }
+    .strip dd { font-weight: 660; overflow-wrap: anywhere; }
+    .strip h1 { font-size: 1.6rem; font-weight: 720; letter-spacing: -.02em; line-height: 1.25; }
+    .answer-word { font-weight: 660; font-size: .9rem; color: var(--amber-ink); margin-left: .35rem; }
+    .ef-line { display: flex; align-items: center; gap: .9rem; }
+    .vital-table td { color: var(--ink); }
+    .vital-table :is(th, td):last-child { padding-right: 0; }
+    .latest { font-size: 1.12rem; font-weight: 720; }
+    .sheet + .weight { margin-top: .8rem; }
+
+    /* Medicines: the drug class, the record and the patient's answer */
+    .headline { font-weight: 640; margin: -.2rem 0 .3rem; }
+    .headline.warn { color: var(--amber-ink); }
+    .sheet .list-row { font-size: .92rem; font-weight: 680; color: var(--ink2); padding-top: 1rem; }
+    .meds b { display: block; font-size: .98rem; line-height: 1.3; overflow-wrap: anywhere; }
+    .says { display: inline-block; min-width: 6.4rem; border-radius: 8px; padding: .28rem .3rem; font-size: .88rem; font-weight: 660; text-align: center; background: #f2f4f7; color: var(--ink2); }
+    .says.taking { background: var(--green-soft); color: var(--green-ink); }
+    .says.review { background: #fff; color: var(--amber-ink); box-shadow: inset 0 0 0 1px var(--amber-line); }
+    .look { background: var(--amber-soft); }
+
+    /* Labs: a mark beside each result that is outside its range */
+    .unit { font-size: .8rem; white-space: nowrap; }
+    .mark { font-size: .76rem; font-weight: 660; border-radius: 999px; padding: 0 .4rem; white-space: nowrap; }
+    .mark.high { color: #8a4b00; background: #fff0cf; }
+    .mark.low { color: #155e9c; background: #e2f1fd; }
+
+    @media (max-width: 54.99rem) {
+      .meds .in-record { display: none; }
+      .meds .kind { grid-column: 1 / -1; font-size: .82rem; }
+      .stack .list-row { grid-column: 1 / -1; padding-top: .6rem; }
+      .meds tr:has(.list-row) { border: 0; padding: 0 0 .4rem; }
+      .stack .look { box-shadow: inset 3px 0 0 var(--amber); margin: 0 -1rem; padding: .6rem 1rem; }
+    }
+    @media (max-width: 22rem) {
+      .vital-table td { font-size: .84rem; }
+      .vital-table :is(th, td) { padding-right: .35rem; }
+    }
+    @media (min-width: 55rem) {
+      .clinician-page { grid-template-columns: repeat(12, 1fr); }
+      .clinician-page > * { grid-column: span var(--span, 12); }
+      .strip { grid-template-columns: auto auto 1fr; gap: .8rem 2.4rem; align-content: start; }
+      .meds .kind { width: 10rem; font-weight: 620; }
+      .meds :is(.in-record, .answer) { width: 8rem; }
+      .look .kind { box-shadow: inset 3px 0 0 var(--amber); padding-left: .8rem; }
+    }
+
+    /* ========== First page ========== */
+    .landing { min-height: 100vh; display: grid; grid-template-rows: 1fr auto; }
+    .landing main { width: 100%; max-width: 78rem; gap: 1.9rem; align-items: center; padding: 1.5rem 1.15rem 1.6rem; }
+    .landing footer { width: 100%; max-width: 78rem; padding: 0 1.15rem 1.5rem; }
+    .landing .card { margin-top: 1.2rem; overflow-wrap: anywhere; }
+    .lockup { display: flex; align-items: center; gap: 1rem; }
+    .lockup .logo { --size: 58px; }
+    .lockup b { font-size: 1.8rem; font-weight: 760; letter-spacing: -.04em; line-height: 1.05; }
+    .lockup small { font-size: .9rem; }
+    .landing h1 { font-size: 2.15rem; font-weight: 760; letter-spacing: -.04em; line-height: 1.06; margin: 1.3rem 0 .9rem; text-wrap: balance; }
+    .landing ol { list-style: none; counter-reset: step; }
+    .landing li { counter-increment: step; display: flex; gap: .8rem; padding: .42rem 0; font-size: 1.06rem; font-weight: 600; line-height: 1.4; text-wrap: pretty; }
+    .landing li::before { content: counter(step); flex: none; width: 1.75rem; height: 1.75rem; margin-top: -.1rem; border-radius: 50%; display: grid; place-items: center; background: var(--rose); color: #fff; font-size: .88rem; font-weight: 700; }
+    .landing li:nth-child(2)::before { background: var(--violet); }
+    .landing li:nth-child(3)::before { background: var(--blue); }
+    .actions { display: grid; gap: .75rem; margin: 1.5rem 0 .95rem; }
+    .actions .button { min-height: 3.1rem; padding: 0 1.35rem; font-size: 1.02rem; }
+    .proof { font-size: .92rem; color: var(--ink2); text-wrap: balance; }
+
+    /* The picture on the first page: a QR code in front of the doctor's page. All of it is made up. */
+    .preview { position: relative; padding-bottom: 11.2rem; user-select: none; }
+    .caption { position: absolute; font-size: .86rem; font-weight: 660; color: var(--ink2); }
+    .shared { position: absolute; left: .4rem; bottom: 1.9rem; width: 11rem; padding: 1rem .9rem 1.05rem; border: 8px solid #0a1025; border-radius: 28px; background: #fff; box-shadow: 0 24px 50px -14px rgba(124, 58, 237, .6); text-align: center; }
+    .shared + .caption { left: .4rem; bottom: 0; width: 11rem; text-align: center; }
+    .shared b, .shared small { display: block; }
+    .shared b { font-size: .92rem; }
+    .shared small { font-size: .78rem; color: var(--ink2); }
+    .shared svg { display: block; width: 7.2rem; height: 7.2rem; margin: .55rem auto .6rem; stroke: var(--ink); }
+    .seen { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; padding: .65rem .65rem 4rem; border: 7px solid #0a1025; border-radius: 16px; background: #f6f6f3; box-shadow: 0 34px 70px -28px rgba(37, 99, 235, .6); }
+    .seen + .caption { left: 12rem; right: .2rem; top: calc(100% - 10.7rem); line-height: 1.3; text-align: right; }
+    .seen > div { padding: .75rem .9rem; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    .seen .across { grid-column: 1 / -1; }
+    .seen .patient { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; font-size: .84rem; color: var(--ink2); }
+    .seen .patient b { flex: 0 0 100%; font-size: 1.05rem; color: var(--ink); }
+    .blur { display: inline-block; filter: blur(.36em); }
+    .seen .answer { padding-left: 1.1rem; font-size: .86rem; border-color: var(--amber-line); background: var(--amber-soft); box-shadow: inset 4px 0 0 var(--amber); }
+    .seen .answer b { display: block; font-size: .78rem; color: #8a4b00; }
+    .seen h2 { font-size: .82rem; font-weight: 660; line-height: 1.5; letter-spacing: 0; color: var(--ink2); }
+    .trend { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: .4rem .8rem; margin-top: .4rem; font-size: 2.3rem; font-weight: 700; letter-spacing: -.04em; line-height: 1; }
+    .trend small { font-size: 1.05rem; }
+    .trend svg { flex: 1 1 2.6rem; max-width: 104px; fill: var(--blue); }
+    .trend path { fill: none; stroke: var(--blue); stroke-width: 2.5; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .24rem 0; border-top: 1px solid var(--line2); font-size: .77rem; color: var(--ink2); }
+    .row:first-child, h2 + .row { border-top: 0; }
+    .row b { color: var(--ink); text-align: right; }
+    .across .row { padding: .42rem 0; font-size: .88rem; font-weight: 600; color: var(--ink); }
+    .row .tag { padding: .12rem .5rem; font-size: .76rem; background: var(--green-soft); color: var(--green-ink); }
+    .row .tag.not { background: var(--amber-soft); color: var(--amber-ink); }
+
+    @media (min-width: 55rem) {
+      .landing main { grid-template-columns: 1fr 1fr; gap: 1.5rem; padding: 2.2rem 1.75rem 1.6rem; }
+      .landing footer { padding: 0 1.75rem 1.5rem; }
+      .lockup .logo { --size: 76px; }
+      .lockup b { font-size: 2.3rem; }
+      .lockup small { font-size: 1rem; }
+      .landing h1 { font-size: 2.5rem; margin: 1.7rem 0 1.2rem; }
+      .actions { display: flex; }
+    }
+    @media (min-width: 75rem) {
+      .landing main { grid-template-columns: 29rem 1fr; gap: 3.2rem; }
+      .landing h1 { font-size: 3rem; }
+      .preview { padding: 0 0 4.6rem 5.2rem; }
+      .shared { left: 0; bottom: 3.1rem; width: 12.2rem; }
+      .shared + .caption { left: 0; bottom: 1.05rem; width: 12.2rem; }
+      .shared svg { width: 8.6rem; height: 8.6rem; }
+      .seen { grid-template-columns: 6.4rem 1fr 1fr; gap: .7rem; padding: 1rem; border-width: 9px; }
+      .seen + .caption { right: 0; top: calc(100% - 4.1rem); }
+      .seen .patient b { flex: none; }
+      .seen .ef { grid-column: 2; }
+      .seen .medications { grid-column: 2 / -1; }
+      .row { white-space: nowrap; }
+    }
+
+    /* ========== List of test patients ========== */
+    .list-title-large { font-size: 1.7rem; font-weight: 760; letter-spacing: -.035em; line-height: 1.15; margin-bottom: .5rem; }
+    .note + .people { margin-top: .8rem; }
+    .people a { display: flex; align-items: center; gap: .85rem; padding: .8rem 0; border-top: 1px solid var(--line2); text-decoration: none; color: var(--ink); }
+    .people a > .ic { --size: 20px; margin-left: auto; color: var(--ink3); }
+    .people small { display: block; font-size: .88rem; color: var(--ink2); }
+    .people a > div { min-width: 0; }
+    .pills { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .3rem; }
+    .pills .tag { white-space: normal; }
+    @media (min-width: 55rem) {
+      .narrow { width: 100%; max-width: 44rem; justify-self: center; }
+    }
+
+    /* ========== Parts for one screen size only, and print ========== */
+    @media (max-width: 54.99rem) { .only-computer { display: none; } }
+    @media (min-width: 55rem) { .only-phone { display: none; } }
+    @media print {
+      body { background: #fff; }
+      body::before { display: none; }
+      .doctor, .doctor :is(small, .chip, .chip b) { background: none; color: var(--ink); }
+      .tabs, .icon-button, .call { display: none; }
+      .card { box-shadow: none; break-inside: avoid; }
+      .chart { max-width: 26rem; }
+    }
   </style>
 </head>
 <body>
-  <main>
-    <h1>My summary</h1>
+  <!-- Icon shapes: Lucide (https://lucide.dev), ISC License, copyright (c) Lucide Icons and Contributors.
+       Some shapes come from Feather, MIT License, copyright (c) 2013-present Cole Bemis.
+       The oxygen shape (O₂) was drawn for Euvo. -->
+  <svg class="shapes" aria-hidden="true">
+    <defs><linearGradient id="logo-blue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1b33"/><stop offset="1" stop-color="#24408e"/></linearGradient></defs>
+    <symbol id="i-logo" viewBox="0 0 48 48"><rect width="48" height="48" rx="13" fill="url(#logo-blue)" stroke="none"/><g transform="translate(10 10.5) scale(1.1667)"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" stroke="#fff" stroke-width="1.8"/><path d="M5.2 12.6h3.3l1.6-3.4 2.6 6.2 2-4.4 1 1.6h3.1" stroke="#7dd3fc"/></g></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-circle-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></symbol>
+    <symbol id="i-droplet" viewBox="0 0 24 24"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7"/></symbol>
+    <symbol id="i-external-link" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol>
+    <symbol id="i-heart-pulse" viewBox="0 0 24 24"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/><path d="M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></symbol>
+    <symbol id="i-oxygen" viewBox="0 0 24 24"><ellipse cx="8.2" cy="10.5" rx="6" ry="7"/><path d="M17.2 15.6a2.3 2.3 0 0 1 4.5.5c0 1.9-4.5 3.4-4.5 5.4h4.6"/></symbol>
+    <symbol id="i-pill" viewBox="0 0 24 24"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7"/><path d="m8.5 8.5 7 7"/></symbol>
+    <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></symbol>
+    <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/></symbol>
+    <symbol id="i-scan-heart" viewBox="0 0 24 24"><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7.828 13.07A3 3 0 0 1 12 8.764a3 3 0 0 1 4.172 4.306l-3.447 3.62a1 1 0 0 1-1.449 0z"/></symbol>
+    <symbol id="i-shield-alert" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+    <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-stethoscope" viewBox="0 0 24 24"><path d="M11 2v2"/><path d="M5 2v2"/><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/></symbol>
+    <symbol id="i-thermometer" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
+    <symbol id="i-user-round" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></symbol>
+    <symbol id="i-weight" viewBox="0 0 24 24"><circle cx="12" cy="5" r="3"/><path d="M6.5 8a2 2 0 0 0-1.905 1.46L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.925-2.54L19.4 9.5A2 2 0 0 0 17.48 8Z"/></symbol>
+    <symbol id="i-wind" viewBox="0 0 24 24"><path d="M12.8 19.6A2 2 0 1 0 14 16H2"/><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"/><path d="M9.8 4.4A2 2 0 1 1 11 8H2"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  </svg>
 
-    <section id="signed-out">
-      <p>Sign in as the patient. This app builds an International Patient Summary from your sandbox record, then a SMART Health Link you can scan.</p>
-      <ul>
-        <li><a href="./launch.html">Sign in</a></li>
-        <li><a href="./health.html">Health check</a></li>
-      </ul>
-    </section>
+  <!-- The page on screen. Each template below is one whole page, and openPage() puts one of them here. -->
+  <div id="page"></div>
 
-    <section id="record" hidden>
-      <h2>Patient</h2>
-      <p id="identity"></p>
+  <!-- ========== First page, before sign-in ========== -->
+  <template id="home-page" data-title="Euvo | A Clear Summary Of Your Heart Health">
+    <div class="landing">
+      <main>
+        <section>
+          <div class="lockup">
+            <svg class="ic logo" aria-hidden="true"><use href="#i-logo"/></svg>
+            <div class="brand"><b>Euvo</b><small>A clear summary of your heart health</small></div>
+          </div>
+          <p id="message" class="card" role="status" hidden></p>
+          <h1>Get ready for your next <span class="sweep">heart failure visit.</span></h1>
+          <ol>
+            <li>Connect and review your cardiac data.</li>
+            <li>Confirm your medication list.</li>
+            <li>Share your data with your doctor in an instant with a QR code.</li>
+          </ol>
+          <div class="actions">
+            <a class="button main" href="./launch.html">Sign In</a>
+            <a class="button" href="#test-patients">Review a Test Patient</a>
+          </div>
+          <p class="proof">Proof of concept application with synthetic patients.</p>
+        </section>
 
-      <h2>Problems</h2>
-      <ul id="problems"></ul>
-      <h2>Allergies</h2>
-      <ul id="allergies"></ul>
-      <h2>Medications</h2>
-      <ul id="medications"></ul>
-      <h2>Immunizations</h2>
-      <ul id="immunizations"></ul>
-      <h2>Results</h2>
-      <ul id="results"></ul>
+        <!-- A picture of the app, made of page parts. Nothing in it comes from a record, and the QR code
+             holds only the words "Synthetic sample". -->
+        <div class="preview" role="img" aria-label="What you share is a QR code. What your doctor sees is your ejection fraction, vital signs and medications, and the medication that you marked Not Taking.">
+          <div class="seen">
+            <div class="across patient"><b><span class="blur">Jane Doe</span></b><span>Mar 4, 1958</span><span>MRN <span class="blur">TEST-0000</span></span></div>
+            <div class="across answer"><b>Medication Answers To Review</b>Spironolactone: Not Taking</div>
+            <div class="ef">
+              <h2>Ejection Fraction (EF)</h2>
+              <div class="trend"><span>40<small>%</small></span><svg viewBox="0 0 150 62"><path d="M6 52 62 34 142 12"/><circle cx="6" cy="52" r="4"/><circle cx="62" cy="34" r="4"/><circle cx="142" cy="12" r="5.5"/></svg></div>
+            </div>
+            <div>
+              <div class="row">Weight<b>182 lb</b></div>
+              <div class="row">Blood Pressure<b>118/72 mmHg</b></div>
+              <div class="row">Heart Rate<b>68 bpm</b></div>
+            </div>
+            <div class="across medications">
+              <h2>Medications</h2>
+              <div class="row">Sacubitril / Valsartan<span class="tag">Taking</span></div>
+              <div class="row">Carvedilol<span class="tag">Taking</span></div>
+              <div class="row">Spironolactone<span class="tag not">Not Taking</span></div>
+            </div>
+          </div>
+          <span class="caption">What Your Doctor Sees</span>
+          <div class="shared">
+            <b>Your QR Code</b>
+            <svg viewBox="0 0 25 25"><path d="M0 0.5h7m1 0h2m5 0h2m1 0h7M0 1.5h1m5 0h1m7 0h2m2 0h1m5 0h1M0 2.5h1m1 0h3m1 0h1m1 0h1m2 0h5m2 0h1m1 0h3m1 0h1M0 3.5h1m1 0h3m1 0h1m1 0h2m1 0h1m6 0h1m1 0h3m1 0h1M0 4.5h1m1 0h3m1 0h1m1 0h4m1 0h1m4 0h1m1 0h3m1 0h1M0 5.5h1m5 0h1m2 0h1m2 0h1m1 0h1m3 0h1m5 0h1M0 6.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M9 7.5h1m1 0h1m1 0h2m1 0h1M0 8.5h4m2 0h1m1 0h1m4 0h2m1 0h2m2 0h3m1 0h1M1 9.5h5m3 0h1m6 0h1m5 0h1M0 10.5h1m2 0h6m5 0h1m2 0h1m1 0h1m2 0h1M0 11.5h2m2 0h2m1 0h1m3 0h4m4 0h1m1 0h3M1 12.5h2m3 0h4m1 0h1m5 0h2m1 0h1m1 0h1M1 13.5h1m1 0h3m2 0h4m1 0h1m1 0h2m1 0h4m2 0h1M1 14.5h1m2 0h3m1 0h3m1 0h1m1 0h1m1 0h1m5 0h2M0 15.5h1m1 0h2m1 0h1m1 0h2m3 0h2m1 0h1m1 0h1m2 0h1m2 0h1M6 16.5h1m1 0h4m4 0h5m1 0h2M8 17.5h3m1 0h2m1 0h2m3 0h1m2 0h1M0 18.5h7m4 0h2m3 0h1m1 0h1m1 0h2m1 0h2M0 19.5h1m5 0h1m5 0h1m2 0h2m3 0h2m1 0h1M0 20.5h1m1 0h3m1 0h1m2 0h5m2 0h5M0 21.5h1m1 0h3m1 0h1m1 0h2m2 0h3m2 0h2m1 0h1m2 0h2M0 22.5h1m1 0h3m1 0h1m1 0h1m2 0h3m1 0h7m1 0h1M0 23.5h1m5 0h1m1 0h2m9 0h1m1 0h2M0 24.5h7m1 0h3m1 0h1m1 0h1m2 0h3m2 0h3"/></svg>
+            <small>Show it at the visit.</small>
+          </div>
+          <span class="caption">What You Share</span>
+        </div>
+      </main>
+      <footer>
+        <p>Synthetic data. Not for clinical use.</p>
+        <p>Do not stop or change a medicine without asking your care team. For chest pain or trouble breathing at rest, call 911.</p>
+      </footer>
+    </div>
+  </template>
 
-      <section>
-        <h2>SMART Health Link</h2>
-        <p class="muted">Creates a SMART Health Link and hosts the encrypted summary on the public SHL demo server so you can scan right away.</p>
-        <p><button id="share" type="button">Create health link</button></p>
-        <p id="share-status" class="muted"></p>
-        <textarea id="share-link" hidden readonly></textarea>
-        <p id="qr" aria-label="QR code for the SMART Health Link"></p>
+  <!-- ========== Shown while a record loads, or when a shared summary cannot open ========== -->
+  <template id="loading-page" data-title="Euvo">
+    <header class="top">
+      <div class="top-in">
+        <svg class="ic logo" aria-hidden="true"><use href="#i-logo"/></svg>
+        <div class="brand"><b>Euvo</b><small>A clear summary of your heart health</small></div>
+      </div>
+    </header>
+    <main><p id="message" class="card" role="status" hidden></p></main>
+  </template>
+
+  <!-- ========== List of test patients ========== -->
+  <template id="test-page" data-title="Review a Test Patient | Euvo">
+    <header class="top">
+      <div class="top-in">
+        <svg class="ic logo" aria-hidden="true"><use href="#i-logo"/></svg>
+        <div class="brand"><b>Euvo</b><small>A clear summary of your heart health</small></div>
+        <div class="end"><a class="button" href="./">Back</a></div>
+      </div>
+    </header>
+    <main>
+      <section class="card narrow">
+        <h1 class="list-title-large">Review a Test Patient</h1>
+        <p class="note">Curious about how the app works? Click and review any of the 10 test patients below to sign into the SMART Sandbox and see how Euvo would serve that patient.</p>
+        <ul id="people" class="people"></ul>
       </section>
+    </main>
+  </template>
 
-      <p><a href="./" id="sign-out">Sign out</a></p>
-    </section>
+  <!-- ========== Patient page: the record in plain words, the medicine check, and the QR code ========== -->
+  <template id="patient-page" data-title="My Heart Record | Euvo">
+    <header class="top">
+      <div class="top-in">
+        <svg class="ic logo" aria-hidden="true"><use href="#i-logo"/></svg>
+        <div class="brand only-computer"><b>Euvo</b><small>A clear summary of your heart health</small></div>
+        <div class="brand only-phone" id="phone-name"></div>
+        <div class="end">
+          <span class="chip only-computer"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Records Loaded <b id="made"></b></span>
+          <span class="chip only-computer"><span class="dot"></span>Signed In <b>Patient, Sandbox</b></span>
+          <span class="face only-phone" aria-hidden="true"></span>
+          <a class="icon-button" id="sign-out" href="./" aria-label="Sign Out" title="Sign Out"><svg class="ic" aria-hidden="true"><use href="#i-log-out"/></svg></a>
+        </div>
+      </div>
+    </header>
 
-    <p id="error" class="error" hidden></p>
-  </main>
+    <nav class="tabs" aria-label="Parts of this page">
+      <div class="tabs-in">
+        <a class="low" style="--place: 0" href="#heart"><svg class="ic" aria-hidden="true"><use href="#i-scan-heart"/></svg>Heart History</a>
+        <a href="#vital-signs"><svg class="ic" aria-hidden="true"><use href="#i-activity"/></svg>Vital Signs</a>
+        <a href="#lab-results"><svg class="ic" aria-hidden="true"><use href="#i-droplet"/></svg>Lab Results</a>
+        <a href="#last-admission"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Last Admission</a>
+        <a href="#immunization-list"><svg class="ic" aria-hidden="true"><use href="#i-shield-check"/></svg>Immunizations</a>
+        <a class="low" style="--place: 1" href="#medicines"><svg class="ic" aria-hidden="true"><use href="#i-pill"/></svg>Medicines</a>
+        <a class="low" style="--place: 2" href="#share"><svg class="ic" aria-hidden="true"><use href="#i-scan"/></svg>Share</a>
+      </div>
+    </nav>
+
+    <main>
+      <div id="record" class="patient-page">
+        <div id="heart" class="history screen">
+          <section class="card identity wide">
+            <span class="face large only-computer" aria-hidden="true"></span>
+            <div>
+              <p class="page-title">My Heart Record</p>
+              <dl class="who" id="who"></dl>
+              <p class="note only-computer">Check that this is the correct patient before sharing this record.</p>
+            </div>
+            <section class="docs" id="doctors" aria-label="Doctors"></section>
+          </section>
+          <section class="alert red wide" id="allergy-list" aria-label="Allergies"><div class="role"><svg class="ic" aria-hidden="true"><use href="#i-shield-alert"/></svg>Allergies</div><div id="allergies"></div></section>
+          <section class="card wide" id="ejection-fraction"><div class="hd"><svg class="ic" aria-hidden="true"><use href="#i-scan-heart"/></svg><h2>Ejection Fraction (EF)</h2><span class="tag">From My Record</span></div><div id="ef"></div></section>
+          <section class="card wide" id="study-conclusions"><div class="hd"><svg class="ic" aria-hidden="true"><use href="#i-file-text"/></svg><h2>Study Conclusions</h2><span class="tag">From My Record</span></div><div id="studies"></div></section>
+          <section class="card wide" id="vital-signs"><div class="hd"><svg class="ic" aria-hidden="true"><use href="#i-activity"/></svg><h2>Vital Signs</h2><span class="tag">From My Record</span></div><div id="vitals"></div></section>
+          <section class="card wide" id="lab-results"><div class="hd"><svg class="ic" aria-hidden="true"><use href="#i-droplet"/></svg><h2>Lab Results</h2><span class="tag">From My Record</span></div><div id="labs"></div></section>
+          <section class="card" id="diagnosis-history"><div class="hd"><svg class="ic" aria-hidden="true"><use href="#i-history"/></svg><h2>Diagnosis History</h2><span class="tag">From My Record</span></div><div id="diagnoses"></div></section>
+          <section class="card" id="last-admission"><div class="hd"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg><h2>Last Admission</h2><span class="tag">From My Record</span></div><div id="hospital"></div></section>
+          <section class="card wide" id="immunization-list"><div class="hd"><svg class="ic" aria-hidden="true"><use href="#i-shield-check"/></svg><h2>Immunizations</h2><span class="tag">From My Record</span></div><div id="immunizations"></div></section>
+        </div>
+
+        <section class="card screen" id="medicines">
+          <div class="hd"><svg class="ic" aria-hidden="true"><use href="#i-pill"/></svg><h2>Check My Medicines</h2><span class="tag" id="progress" role="status"></span></div>
+          <div id="medicine-list"></div>
+          <p class="note">My answers are added beside the record. They do not change it.</p>
+        </section>
+
+        <section class="card screen" id="share">
+          <div class="hd"><svg class="ic" aria-hidden="true"><use href="#i-scan"/></svg><h2>Share With My Care Team</h2></div>
+          <div class="qr" id="qr" role="img" aria-label="QR code that opens my summary" hidden></div>
+          <div class="qr-empty" id="qr-empty"><svg class="ic" aria-hidden="true"><use href="#i-scan"/></svg>Your QR code<br>appears here.</div>
+          <ul class="included" aria-label="What is included">
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Heart history, allergies and doctors</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Vital signs, labs, studies and immunizations</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Medicines from my record</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>My answers</li>
+          </ul>
+          <button id="share-button" class="button main full" type="button"><svg class="ic" aria-hidden="true"><use href="#i-scan"/></svg><span id="share-label">Create QR Code</span></button>
+          <p id="share-status" class="status" role="status"></p>
+          <div class="pair" id="share-links" hidden>
+            <a class="button" id="open-view" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-external-link"/></svg>See What The Clinician Sees</a>
+            <button class="button" id="copy-link" type="button"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copy Link</button>
+            <a class="note" id="open-demo" target="_blank" rel="noopener">Open In The Course Demo Viewer</a>
+          </div>
+          <p class="note lock"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><span>Anyone who scans this code can open the summary. Show it only to the care team. It stops working after 24 hours.</span></p>
+        </section>
+      </div>
+    </main>
+    <footer class="above-bar">
+      <p>Synthetic data. Not for clinical use.</p>
+      <p>Do not stop or change a medicine without asking your care team. For chest pain or trouble breathing at rest, call 911.</p>
+    </footer>
+  </template>
+
+  <!-- ========== Clinician page: a compact summary that the QR code opens. --span is the width out of 12 on a computer. ========== -->
+  <template id="clinician-page" data-title="Shared Heart Summary | Euvo">
+    <header class="top doctor">
+      <div class="top-in">
+        <svg class="ic logo" aria-hidden="true"><use href="#i-logo"/></svg>
+        <div class="brand"><b>Euvo</b><small>Heart Summary Shared By The Patient</small></div>
+        <div class="end">
+          <span class="chip only-computer"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Shared By The Patient <b id="made"></b></span>
+          <button class="icon-button" id="print" type="button" aria-label="Print" title="Print"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg></button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="tabs" aria-label="Parts of this page">
+      <div class="tabs-in">
+        <a href="#ejection-fraction"><svg class="ic" aria-hidden="true"><use href="#i-scan-heart"/></svg>EF</a>
+        <a href="#vital-signs"><svg class="ic" aria-hidden="true"><use href="#i-activity"/></svg>Vital Signs</a>
+        <a class="extra" href="#study-conclusions"><svg class="ic" aria-hidden="true"><use href="#i-file-text"/></svg>Studies</a>
+        <a href="#medicines"><svg class="ic" aria-hidden="true"><use href="#i-pill"/></svg>Medicines</a>
+        <a href="#lab-results"><svg class="ic" aria-hidden="true"><use href="#i-droplet"/></svg>Lab Results</a>
+        <a class="extra" href="#last-admission"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Last Admission</a>
+        <a class="extra" href="#diagnosis-history"><svg class="ic" aria-hidden="true"><use href="#i-history"/></svg>Diagnoses</a>
+        <a class="extra" href="#immunization-list"><svg class="ic" aria-hidden="true"><use href="#i-shield-check"/></svg>Immunizations</a>
+      </div>
+    </nav>
+
+    <main>
+      <div id="record" class="clinician-page">
+        <section class="card identity">
+          <div><dl class="strip" id="who"></dl></div>
+          <section class="docs" id="doctors" aria-label="Doctors"></section>
+        </section>
+        <section class="alert red" id="allergy-list" style="--span: 5" aria-label="Allergies"><div class="role"><svg class="ic" aria-hidden="true"><use href="#i-shield-alert"/></svg>Allergies</div><div id="allergies"></div></section>
+        <section class="alert amber" id="review" style="--span: 7" aria-label="Medicine Answers To Review"><div class="role"><svg class="ic" aria-hidden="true"><use href="#i-pill"/></svg>Medicine Answers To Review</div><div id="answers"></div></section>
+        <section class="card" id="ejection-fraction" style="--span: 5"><div class="hd"><svg class="ic" aria-hidden="true"><use href="#i-scan-heart"/></svg><h2>Ejection Fraction (EF)</h2></div><div id="ef"></div></section>
+        <section class="card" id="vital-signs" style="--span: 7"><div class="hd"><svg class="ic" aria-hidden="true"><use href="#i-activity"/></svg><h2>Vital Signs</h2></div><div id="vitals"></div></section>
+        <section class="card" id="study-conclusions"><div class="hd"><svg class="ic" aria-hidden="true"><use href="#i-file-text"/></svg><h2>Study Conclusions</h2></div><div id="studies"></div></section>
+        <section class="card" id="medicines"><div class="hd"><svg class="ic" aria-hidden="true"><use href="#i-pill"/></svg><h2>Medicines</h2></div><div id="medicine-list"></div></section>
+        <section class="card" id="lab-results"><div class="hd"><svg class="ic" aria-hidden="true"><use href="#i-droplet"/></svg><h2>Lab Results</h2></div><div id="labs"></div></section>
+        <section class="card" id="last-admission" style="--span: 4"><div class="hd"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg><h2>Last Admission</h2></div><div id="hospital"></div></section>
+        <section class="card" id="diagnosis-history" style="--span: 4"><div class="hd"><svg class="ic" aria-hidden="true"><use href="#i-history"/></svg><h2>Diagnosis History</h2></div><div id="diagnoses"></div></section>
+        <section class="card" id="immunization-list" style="--span: 4"><div class="hd"><svg class="ic" aria-hidden="true"><use href="#i-shield-check"/></svg><h2>Immunizations</h2></div><div id="immunizations"></div></section>
+      </div>
+    </main>
+    <footer>
+      <p>Synthetic data. Not for clinical use.</p>
+      <p>Confirm medicines and allergies with the patient.</p>
+    </footer>
+  </template>
+
   <script>
-    var params = new URLSearchParams(location.search);
-    var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
-    var summary = null;
+    "use strict";
+    // All of Euvo's code is in this file.
+    //   1. Settings                6. Patient page
+    //   2. Read FHIR values        7. Clinician page
+    //   3. Read the results        8. Share and open a summary
+    //   4. Sign in and load        9. List the test patients
+    //   5. Parts for both pages   10. Start
 
-    FHIR.oauth2.ready()
-      .then(loadSummary)
-      .then(showSummary)
-      .catch(function (error) {
-        if (cameBackFromAuth) showError(error);
+    // ---------- 1. Settings ----------
+
+    const DAYS = 90;          // how far back the averages and the weight graph look
+    const LINK_HOURS = 24;    // how long a shared summary can be opened
+    const OTHER_RESULTS = 50; // how many other results are kept
+    const STUDIES = 20;       // how many study reports are kept
+    const LINK_SERVER = "https://api.vaxx.link/api/shl";
+
+    // Heart failure medicines by class, in the order they are listed. A medicine matches when its
+    // name contains one of these words.
+    const HEART_FAILURE_MEDICINES = {
+      "ACEi/ARB/ARNi": ["benazepril", "captopril", "enalapril", "fosinopril", "lisinopril", "moexipril", "perindopril", "quinapril", "ramipril", "trandolapril",
+        "azilsartan", "candesartan", "eprosartan", "irbesartan", "losartan", "olmesartan", "telmisartan", "valsartan", "sacubitril"],
+      "Beta Blocker": ["bisoprolol", "carvedilol", "metoprolol"],
+      "MRA": ["eplerenone", "finerenone", "spironolactone"],
+      "SGLT2i": ["bexagliflozin", "canagliflozin", "dapagliflozin", "empagliflozin", "ertugliflozin", "sotagliflozin"],
+      "Diuretic": ["amiloride", "bumetanide", "chlorothiazide", "chlorthalidone", "ethacrynic", "furosemide", "hydrochlorothiazide", "indapamide", "metolazone", "torsemide", "triamterene"],
+      "Inotrope": ["digoxin"]
+    };
+
+    // Diagnoses shown first. All others are one tap away.
+    const HEART_DIAGNOSES = /heart|cardi|coronary|ventric|atrial|myocard|hypertens|ischem|valv|angina|stroke|diabet|kidney|renal|lipid|cholesterol/i;
+
+    // The kinds of report shown as studies, such as cardiology, radiology and ECG. Lab reports are left
+    // out, because labs have a part of their own. The codes are from LOINC and HL7 table 0074.
+    const STUDY_CATEGORIES = ["LP29708-2", "LP29684-5", "CT", "CTH", "CUS", "EC", "IMG", "NMR", "NMS", "PF", "RAD", "RUS", "RX", "VUS", "XRC"];
+
+    // LOINC codes. EF has one code for any method, one for ultrasound and one for 2D echo.
+    const EF_CODES = ["10230-1", "18043-0", "8806-2"];
+    const SYSTOLIC = "8480-6", DIASTOLIC = "8462-4";
+
+    // Vital signs. "digits" is how many decimal places show. "usual" is the usual range for adults at
+    // rest, which the patient sees. Weight has none, and it is the only one with a graph.
+    const PRESSURE = { label: "Blood Pressure", codes: ["85354-9", "55284-4", SYSTOLIC, DIASTOLIC], unit: "mmHg", digits: 0, usual: "90/60 to 120/80", icon: "gauge", color: "#d6334c" };
+    const WEIGHT = { label: "Weight", codes: ["29463-7", "3141-9"], unit: "lb", digits: 1, icon: "weight", color: "#b86a00" };
+    const VITALS = [
+      PRESSURE,
+      { label: "Heart Rate", codes: ["8867-4"], unit: "beats/min", digits: 0, usual: "60 to 100", icon: "heart-pulse", color: "#7a5be0" },
+      { label: "Respiratory Rate", codes: ["9279-1"], unit: "breaths/min", digits: 0, usual: "12 to 18", icon: "wind", color: "#0d8f83" },
+      { label: "Oxygen Saturation", codes: ["59408-5", "2708-6"], unit: "%", digits: 0, usual: "95% to 100%", icon: "oxygen", color: "#2563eb" },
+      { label: "Temperature", codes: ["8310-5", "8331-1"], unit: "°F", digits: 1, usual: "97.7 to 99.1", icon: "thermometer", color: "#c2418f" },
+      WEIGHT
+    ];
+
+    // Lab panels. Each test has a plain name for the patient, a short name for the clinician, its LOINC
+    // codes, its unit, and the usual adult range as [low, high]. [null, 200] means below 200, and
+    // [40, null] means 40 or higher. Some ranges differ by sex.
+    const LAB_PANELS = [
+      { label: "Basic Metabolic Panel (BMP)", tests: [
+        { label: "Sodium", short: "Sodium", codes: ["2951-2", "2947-0"], unit: "mmol/L", digits: 0, range: [136, 144] },
+        { label: "Potassium", short: "Potassium", codes: ["2823-3", "6298-4"], unit: "mmol/L", digits: 1, range: [3.7, 5.2] },
+        { label: "Chloride", short: "Chloride", codes: ["2075-0", "2069-3"], unit: "mmol/L", digits: 0, range: [96, 106] },
+        { label: "Carbon Dioxide (CO2)", short: "CO2", codes: ["2028-9", "20565-8"], unit: "mmol/L", digits: 0, range: [23, 29] },
+        { label: "Kidney Waste (BUN)", short: "BUN", codes: ["3094-0", "6299-2"], unit: "mg/dL", digits: 0, range: [6, 20] },
+        { label: "Kidney Function (Creatinine)", short: "Creatinine", codes: ["2160-0", "38483-4"], unit: "mg/dL", digits: 2, range: [0.8, 1.2] },
+        { label: "Blood Sugar (Glucose)", short: "Glucose", codes: ["2345-7", "2339-0"], unit: "mg/dL", digits: 0, range: [64, 100] },
+        { label: "Calcium", short: "Calcium", codes: ["17861-6", "49765-1"], unit: "mg/dL", digits: 1, range: [8.5, 10.2] }
+      ] },
+      { label: "Complete Blood Count (CBC)", tests: [
+        { label: "White Blood Cells (WBC)", short: "WBC", codes: ["6690-2", "26464-8"], unit: "×10³/µL", digits: 1, range: [4.5, 11] },
+        { label: "Red Blood Cells (RBC)", short: "RBC", codes: ["789-8", "26453-1"], unit: "×10⁶/µL", digits: 2, range: { male: [4.6, 6.2], female: [4.2, 5.4] } },
+        { label: "Hemoglobin", short: "Hemoglobin", codes: ["718-7"], unit: "g/dL", digits: 1, range: { male: [13, 18], female: [12, 16] } },
+        { label: "Hematocrit", short: "Hematocrit", codes: ["4544-3", "20570-8"], unit: "%", digits: 1, range: { male: [40, 55], female: [36, 48] } },
+        { label: "Red Cell Size (MCV)", short: "MCV", codes: ["787-2", "30428-7"], unit: "fL", digits: 1, range: [80, 100] },
+        { label: "Hemoglobin Per Cell (MCH)", short: "MCH", codes: ["785-6"], unit: "pg", digits: 1, range: [27, 32] },
+        { label: "Hemoglobin Strength (MCHC)", short: "MCHC", codes: ["786-4"], unit: "g/dL", digits: 1, range: [32, 36] },
+        { label: "Red Cell Variety (RDW)", short: "RDW", codes: ["788-0", "30385-9"], unit: "%", digits: 1, range: [12, 15] },
+        { label: "Platelets", short: "Platelets", codes: ["777-3", "26515-7"], unit: "×10³/µL", digits: 0, range: [150, 400] }
+      ] },
+      { label: "Lipid Panel", tests: [
+        { label: "Total Cholesterol", short: "Total Cholesterol", codes: ["2093-3"], unit: "mg/dL", digits: 0, range: [null, 200] },
+        { label: "\"Bad\" Cholesterol (LDL)", short: "LDL Cholesterol", codes: ["13457-7", "18262-6"], unit: "mg/dL", digits: 0, range: [null, 100] },
+        { label: "\"Good\" Cholesterol (HDL)", short: "HDL Cholesterol", codes: ["2085-9"], unit: "mg/dL", digits: 0, range: { male: [40, null], female: [50, null] } },
+        { label: "Blood Fats (Triglycerides)", short: "Triglycerides", codes: ["2571-8"], unit: "mg/dL", digits: 0, range: [null, 150] }
+      ] },
+      { label: "Hemoglobin A1c (HbA1c)", tests: [
+        { label: "HbA1c", short: "HbA1c", codes: ["4548-4", "17856-6"], unit: "%", digits: 1, range: [null, 5.7] }
+      ] }
+    ];
+
+    // Each vital sign is one search, and so is each lab panel.
+    const RESULT_GROUPS = VITALS.map(vital => ({ label: vital.label, tests: [vital] })).concat(LAB_PANELS);
+    const MEASURES = RESULT_GROUPS.flatMap(group => group.tests);
+
+    // The patient's three answers: the words, the icon, and the FHIR MedicationStatement status.
+    const ANSWERS = {
+      "taking": { words: "Taking", icon: "check", status: "active" },
+      "not-taking": { words: "Not Taking", icon: "x", status: "not-taken" },
+      "not-sure": { words: "Not Sure", icon: "circle-help", status: "unknown" }
+    };
+
+    // What each part says when the record has nothing for it: a title, then a note to the patient.
+    const NOTHING = {
+      allergies: ["No allergy is listed.", "This does not mean you have no allergies. Tell your clinician about any."],
+      ef: ["No EF was found in this record.", "This does not mean the test was never done. It may be stored at another health system."],
+      studies: ["No study reports were found in this record.", "Reports from another health system may be missing."],
+      vitals: ["No vital signs were found in this record.", "This sandbox patient has no blood pressure, weight or other vital signs."],
+      labs: ["No lab results were found in this record.", "This sandbox patient has no labs or other results."],
+      diagnoses: ["No diagnoses were found in this record.", "Care at another health system may be missing."],
+      hospital: ["No admission was found in this record.", "A stay at another hospital may be missing."],
+      immunizations: ["No immunizations were found in this record.", "Vaccines given at a pharmacy or another clinic may be missing."],
+      "medicine-list": ["No active medicines were found in this record.", "This does not mean you take none. Bring your bottles or a list to your visit."]
+    };
+
+    let record = null;   // everything read from the FHIR server, with the patient's answers
+
+    // ---------- 2. Read FHIR values. Every function has an answer ready when the value is missing. ----------
+
+    // Reads a CodeableConcept as words. Endings such as "(disorder)" are removed.
+    function codeText(concept) {
+      const coding = concept?.coding?.[0];
+      return (concept?.text || coding?.display || coding?.code || "").replace(/ \((disorder|finding|situation|procedure)\)$/i, "");
+    }
+
+    // Checks whether an Observation, or one part of it, carries one of these codes.
+    const hasCode = (item, codes) => (item.code?.coding || []).some(coding => codes.includes(coding.code));
+
+    // Makes the first letter a capital, such as "Female" or "Active".
+    const capital = text => text ? text[0].toUpperCase() + text.slice(1) : "";
+
+    // Writes a number with its word, such as "1 night" or "4 nights".
+    const count = (number, one, many = one + "s") => number + " " + (number === 1 ? one : many);
+
+    // Reads the official entry of Patient.name, or else the first. Any part can be missing.
+    function personName(person) {
+      const names = [].concat(person?.name || []);
+      return names.find(name => name.use === "official") || names[0] || {};
+    }
+    function formatName(person) {
+      const name = personName(person);
+      return name.text || [].concat(name.prefix || [], name.given || [], name.family || []).filter(Boolean).join(" ");
+    }
+
+    // Initials for the round badge. Digits that sandbox names carry are skipped.
+    function initials(patient) {
+      const name = personName(patient);
+      return [[].concat(name.given || [])[0], name.family].map(part => String(part || "").replace(/[^\p{L}]/gu, "")[0] || "").join("").toUpperCase() || "?";
+    }
+
+    // Reads the hospital's medical record number (MRN), which has the type code "MR".
+    const isRecordNumber = identifier => (identifier.type?.coding || []).some(coding => coding.code === "MR");
+
+    // Lists what identifies the patient, as pairs of a label and a value. The age is left out when the
+    // full birth date is missing or the patient has died.
+    function identity(patient) {
+      const years = patient.deceasedBoolean || patient.deceasedDateTime ? null : age(patient);
+      return [
+        ["Name", formatName(patient)],
+        ["Birth Date (DOB)", formatDate(patient.birthDate)],
+        ...(years === null ? [] : [["Age", count(years, "year") + " old"]]),
+        ["Sex", capital(patient.gender)],
+        ["MRN", (patient.identifier || []).find(isRecordNumber)?.value]
+      ].map(([label, value]) => [label, value || "Not recorded"]);
+    }
+
+    // FHIR dates can be a year, a month, a day or a full time. Only the recorded parts are shown.
+    // The date is read as written, so a time zone cannot move it to another day.
+    function formatDate(value) {
+      const [, year, month, day] = /^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?/.exec(value || "") || [];
+      if (!year) return "";
+      const name = month && ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][month - 1];
+      return !name ? year : day ? `${name} ${Number(day)}, ${year}` : `${name} ${year}`;
+    }
+
+    // The same date without its year, when that year is already clear from another date.
+    const shortDate = (value, other) => value.slice(0, 4) === other.slice(0, 4) ? formatDate(value).replace(/, \d{4}$/, "") : formatDate(value);
+
+    // Counts a full date in days, so dates can be compared. Gives back null for a year or month alone.
+    function dayNumber(value) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value || "");
+      return match ? Date.UTC(match[1], match[2] - 1, match[3]) / 86400000 : null;
+    }
+    const dayText = day => new Date(day * 86400000).toISOString().slice(0, 10);
+
+    // A date as year-month-day, in local time.
+    const localDay = (date = new Date()) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+
+    // "12 days ago" or "3 years ago", so the age of a result is easy to notice.
+    function timeAgo(date) {
+      const days = dayNumber(date) === null ? 0 : dayNumber(localDay()) - dayNumber(date);
+      return days < 1 ? "" : (days >= 730 ? Math.floor(days / 365.25) + " years" : count(days, "day")) + " ago";
+    }
+
+    // Works out the age today from Patient.birthDate. Gives back null when the full date is missing.
+    function age(patient) {
+      if (dayNumber(patient.birthDate) === null) return null;
+      const today = localDay();
+      return today.slice(0, 4) - patient.birthDate.slice(0, 4) - (today.slice(5) < patient.birthDate.slice(5, 10) ? 1 : 0);
+    }
+
+    // Sorting: newest first, with undated entries last, or alphabetical by medicine name.
+    const newestFirst = read => (a, b) => String(read(b) || "").localeCompare(String(read(a) || ""));
+    const byName = (a, b) => medicationName(a).localeCompare(medicationName(b), "en", { sensitivity: "base", numeric: true });
+
+    // Reads the date of a result, a report, a diagnosis, a visit or an immunization.
+    const observationDate = item => item.effectiveDateTime || item.effectiveInstant || item.effectivePeriod?.start || item.issued || "";
+    const conditionStart = item => item.onsetDateTime || item.onsetPeriod?.start || item.recordedDate || "";
+    const visitStart = item => item.period?.start || "";
+    const immunizationDate = item => formatDate(item.occurrenceDateTime) || item.occurrenceString || "No date";
+
+    // Reads clinicalStatus. The user sees "Active", "Resolved" or "Status not recorded".
+    const clinicalStatus = item => capital(item.clinicalStatus?.coding?.[0]?.code) || "Status not recorded";
+
+    // Reads the reaction beside an allergy. "No known allergy" shows only when the record says so.
+    function allergyNote(allergy) {
+      const reaction = (allergy.reaction || []).flatMap(one => (one.manifestation || []).map(codeText)).filter(Boolean).join(", ");
+      const status = clinicalStatus(allergy);
+      return (/^no known/i.test(codeText(allergy.code)) ? "Stated in this record" : reaction ? "Reaction: " + reaction : "Reaction not recorded")
+        + (/inactive|resolved/i.test(status) ? ", " + status.toLowerCase() : "");
+    }
+
+    // Reads the conclusion of a report. This field is optional in FHIR, so it can be empty.
+    const studyConclusion = item => item.conclusion?.trim() || (item.conclusionCode || []).map(codeText).filter(Boolean).join(", ") || "No conclusion is written in this report.";
+
+    // Reads the medicine name, which can be in the request or in a linked Medication.
+    const medicationName = item => codeText(item.medicationCodeableConcept) || item.medicationReference?.display || "Medicine name not recorded";
+
+    // Reads dosageInstruction: the written words, or else the amount and the timing.
+    function doseText(item) {
+      const dose = item.dosageInstruction?.[0];
+      if (dose?.text) return dose.text;
+      const { frequency, period, periodUnit } = dose?.timing?.repeat || {};
+      const unit = { h: "hour", d: "day", wk: "week", mo: "month" }[periodUnit] || periodUnit;
+      const often = frequency && period ? (["", "once", "twice"][frequency] || frequency + " times") + (period === 1 ? " a " + unit : ` every ${period} ${unit}s`) : "";
+      const amount = dose?.doseAndRate?.[0]?.doseQuantity;
+      return capital([amount?.unit ? quantityText(amount) : "", often, dose?.asNeededBoolean ? "as needed" : ""].filter(Boolean).join(", ")) || "Dose not recorded";
+    }
+
+    // Finds the heart failure classes of a medicine by its name. A combined tablet can have two.
+    function medicineClasses(item) {
+      const name = medicationName(item).toLowerCase();
+      return Object.keys(HEART_FAILURE_MEDICINES).filter(kind => HEART_FAILURE_MEDICINES[kind].some(word => name.includes(word)));
+    }
+
+    // Splits the active medicines into heart failure medicines, in class order, and all others, in
+    // alphabetical order. Medicines in the same class are also alphabetical.
+    function medicineGroups(items) {
+      const sorted = [...items].sort(byName);
+      const heart = Object.keys(HEART_FAILURE_MEDICINES).flatMap(kind => sorted.filter(item => medicineClasses(item)[0] === kind));
+      return [{ title: "Heart Failure Medicines", list: heart }, { title: heart.length ? "Other Medicines" : "Medicines", list: sorted.filter(item => !heart.includes(item)) }]
+        .filter(group => group.list.length);
+    }
+
+    // Reads one Encounter: the dates, the nights, the reason, the hospital and the discharge.
+    function hospitalStay(item) {
+      const { start, end } = item.period || {};
+      const nights = start && end ? dayNumber(end) - dayNumber(start) : null;
+      return {
+        dates: !start ? "Dates not recorded" : !end ? formatDate(start) + ", end date not recorded"
+          : nights === 0 ? formatDate(start) : shortDate(start, end) + " to " + formatDate(end),
+        facts: [
+          ["Length", nights === null ? "" : nights === 0 ? "Same day" : count(nights, "night")],
+          ["Reason", [...(item.reasonCode || []).map(codeText), ...(item.reasonReference || []).map(ref => ref.display), ...(item.type || []).map(codeText)].find(Boolean) || "Not recorded"],
+          ["Hospital", item.serviceProvider?.display || "Not recorded"],
+          ["Discharge", codeText(item.hospitalization?.dischargeDisposition)]
+        ].filter(fact => fact[1])
+      };
+    }
+
+    // ---------- 3. Read the results ----------
+
+    // Rounds to the decimal places that show. A small number never turns into 0.
+    function rounded(value, digits) {
+      const size = Math.abs(value), places = 10 ** (digits ?? (size < 1 ? 3 : size < 10 ? 2 : 1));
+      return Math.round(value * places) / places || Number(Number(value).toPrecision(2));
+    }
+
+    // Reads valueQuantity: the number, the unit, and "<" or ">" when the lab recorded one. Computer
+    // spellings of units are written out. Weight is changed to pounds and temperature to °F.
+    function readQuantity(quantity, measure) {
+      if (quantity?.value == null) return null;
+      const powers = { 3: "³", 6: "⁶", 9: "⁹", 12: "¹²" };
+      let value = quantity.value;
+      let unit = (quantity.unit || quantity.code || "").replace("mm[Hg]", "mmHg").replace("/uL", "/µL").replace("[lb_av]", "lb").replace(/^(\[degF\]|degF|F)$/, "°F")
+        .replace(/^10\*(3|6|9|12)\//, (all, power) => `×10${powers[power]}/`);
+      if (measure?.unit.endsWith("/min") && /^((\{\w+\}|\w+)?\/min(ute)?|bpm)$/.test(unit)) unit = measure.unit;
+      if (measure === WEIGHT && unit === "kg") [value, unit] = [value * 2.20462, "lb"];
+      if (measure?.unit === "°F" && /^(Cel|°?C|degC)$/.test(unit)) [value, unit] = [value * 1.8 + 32, "°F"];
+      return { value, unit, sign: quantity.comparator || "" };
+    }
+
+    // Writes a number with its unit, such as "170 cm" or "32%".
+    const withUnit = (text, unit) => text + (unit === "%" ? "%" : unit ? " " + unit : "");
+    function quantityText(quantity, measure) {
+      const read = readQuantity(quantity, measure);
+      return read ? withUnit(read.sign + rounded(read.value, measure?.digits), read.unit) : "";
+    }
+
+    // Lists every reading of one vital sign or lab test, newest first. A blood pressure has two
+    // numbers. When the server stores them as two Observations, the two with the same time are joined.
+    function readings(items, measure) {
+      const found = [];
+      for (const item of items.filter(one => hasCode(one, measure.codes))) {
+        const date = observationDate(item);
+        const parts = measure === PRESSURE
+          ? [SYSTOLIC, DIASTOLIC].map(code => (item.component || [item]).filter(part => hasCode(part, [code])).map(part => readQuantity(part.valueQuantity, measure)).find(Boolean))
+          : [readQuantity(item.valueQuantity, measure)];
+        if (!parts.some(Boolean)) continue;
+        const half = measure === PRESSURE && !item.component;
+        const other = half && found.find(reading => reading.half && reading.date === date);
+        if (other) {
+          other.parts = other.parts.map((part, index) => part || parts[index]);
+          other.items.push(item);
+        } else {
+          found.push({ date, parts, half, items: [item] });
+        }
+      }
+      // When a panel and separate results share a time, only the panel counts.
+      return found.filter(one => !(one.half && found.some(panel => !panel.half && panel.date === one.date))).sort((a, b) => b.date.localeCompare(a.date));
+    }
+
+    // Writes the numbers of one reading without the unit, such as "118/72" or "<100".
+    const numbersText = (reading, measure) => reading.parts.filter(Boolean).map(part => part.sign + rounded(part.value, measure.digits)).join("/");
+    const readingUnit = reading => reading.parts.find(Boolean).unit;
+
+    // When a blood pressure has only one number, says which one is missing.
+    const missingHalf = reading => reading.parts.length < 2 || reading.parts.every(Boolean) ? "" : reading.parts[0] ? "Systolic only. Diastolic not recorded." : "Diastolic only. Systolic not recorded.";
+
+    // Reads the value of any Observation as words. Gives back "" when there is no value.
+    function observationValue(item) {
+      const measure = MEASURES.find(one => hasCode(item, one.codes));
+      const reading = measure && readings([item], measure)[0];
+      if (reading) return [withUnit(numbersText(reading, measure), readingUnit(reading)), missingHalf(reading)].filter(Boolean).join(". ").replace(/\.$/, "");
+      if (item.component) {
+        return item.component.map(part => [codeText(part.code) || "Part", quantityText(part.valueQuantity) || part.valueString || codeText(part.valueCodeableConcept)])
+          .filter(part => part[1]).map(part => part.join(" ")).join(", ");
+      }
+      if (item.valueBoolean != null) return item.valueBoolean ? "Yes" : "No";
+      if (item.valueInteger != null) return String(item.valueInteger);
+      return quantityText(item.valueQuantity) || item.valueString || codeText(item.valueCodeableConcept);
+    }
+
+    // Keeps the readings from the last 90 days, counted back from the day the record was read.
+    function recentReadings(items, measure, date) {
+      const last = dayNumber(date);
+      return readings(items, measure).filter(reading => {
+        const day = dayNumber(reading.date);
+        return day !== null && day >= last - DAYS && day <= last + 1;
       });
+    }
 
-    document.getElementById("sign-out").addEventListener("click", function (event) {
+    // Works out the 90-day average. A blood pressure counts only when it has both numbers, and
+    // readings in another unit are left out. Gives back { text, count }, or null.
+    function average(recent, measure) {
+      const whole = recent.filter(reading => reading.parts.every(part => part && !part.sign && part.unit === measure.unit));
+      if (!whole.length) return null;
+      const mean = index => rounded(whole.reduce((sum, reading) => sum + reading.parts[index].value, 0) / whole.length, measure.digits);
+      return { text: whole[0].parts.map((part, index) => mean(index)).join("/"), count: whole.length };
+    }
+
+    // Splits the results into those shown as vital signs or labs, and all others. Shown means the
+    // newest of each test, and every vital sign reading from the last 90 days.
+    function splitResults(items, date) {
+      const shown = new Set(MEASURES.flatMap(measure => {
+        const newest = readings(items, measure).slice(0, 1);
+        return newest.concat(VITALS.includes(measure) ? recentReadings(items, measure, date) : []).flatMap(reading => reading.items);
+      }));
+      const others = items.filter(item => !shown.has(item)).sort(newestFirst(observationDate)).slice(0, OTHER_RESULTS);
+      return { shown: [...shown], others };
+    }
+
+    // Finds the range for one lab result. The lab's own referenceRange is used when the record has
+    // one. If not, the usual adult range is used, when the unit, the age and the sex allow it.
+    function rangeFor(reading, test, patient) {
+      const { referenceRange = [], valueQuantity } = reading.items[0];
+      const own = referenceRange.find(range => (range.low?.value ?? range.high?.value) != null && !range.appliesTo && !range.age
+        && (!range.type || hasCode({ code: range.type }, ["normal"])) && [range.low, range.high].every(end => !end?.unit || end.unit === valueQuantity.unit));
+      if (own) return { low: own.low?.value, high: own.high?.value };
+      const unit = readingUnit(reading).replace("mEq/L", "mmol/L");
+      const usual = Array.isArray(test.range) ? test.range : test.range[patient.gender];
+      if (!usual || unit !== test.unit || !(age(patient) >= 18)) return null;
+      return usual[0] === null ? { below: usual[1] } : { low: usual[0], high: usual[1] ?? undefined };
+    }
+
+    // Compares the number on screen with its range: "ok", "high", "low", or "" when it cannot.
+    function compare(reading, test, range) {
+      const [{ value, sign }] = reading.parts, number = rounded(value, test.digits);
+      if (!range || sign) return "";
+      return number < range.low ? "low" : number > range.high || number >= range.below ? "high" : "ok";
+    }
+
+    // Writes a range in words, such as "136 to 144", "below 200" or "40 or higher".
+    function rangeText({ low, high, below }, unit) {
+      const text = below != null ? "below " + below : high == null ? low + " or higher" : low == null ? "up to " + high : low + " to " + high;
+      return unit === "%" ? text.replace(/([\d.]+)(?!.*\d)/, "$1%") : text;
+    }
+
+    // Reads one vital sign: its newest reading, the last 90 days, the average, and whether it loaded.
+    function readVital(vital, items, { date, missed }) {
+      const recent = recentReadings(items, vital, date);
+      return { vital, newest: readings(items, vital)[0], recent, mean: average(recent, vital), failed: missed.includes(vital.label) };
+    }
+
+    // Reads the newest result of each test in one lab panel, with its range. The panel has one date when
+    // every result has the same one. If not, each result has its own.
+    function readPanel(panel, items, { patient, missed }) {
+      const failed = missed.includes(panel.label);
+      const found = panel.tests.map(test => ({ test, reading: readings(items, test)[0] }));
+      const day = reading => formatDate(reading.date) || "Date not recorded";
+      const days = [...new Set(found.filter(({ reading }) => reading).map(({ reading }) => day(reading)))];
+      const results = found.map(({ test, reading }) => {
+        if (!reading) return { test, none: failed ? "Could not load" : "Not recorded" };
+        const range = rangeFor(reading, test, patient);
+        return { test, number: numbersText(reading, test), unit: readingUnit(reading), range, kind: compare(reading, test, range), day: days.length > 1 ? day(reading) : "" };
+      });
+      return { label: panel.label, failed, date: days.length === 1 ? days[0] : "", results: days.length ? results : [] };
+    }
+
+    // ---------- 4. Sign in and load the record ----------
+
+    // Reads everything about the one signed-in patient. client.patient.id comes from sign-in, and
+    // it is part of every search. The searches run at the same time, and one failure stops no other.
+    async function loadRecord(client) {
+      if (!client.patient.id) throw new Error("No patient was chosen.");
+      const find = (type, query) => search(client, `${type}?patient=${encodeURIComponent(client.patient.id)}${query}`);
+      const byCode = codes => "&code=" + codes.map(code => encodeURIComponent("http://loinc.org|" + code)).join(",");
+
+      // One search for each vital sign and lab panel. When the server holds more than it sent, a
+      // test that is still missing is searched for by itself.
+      const findGroup = async group => {
+        const ask = codes => find("Observation", byCode(codes) + "&_sort=-date&_count=100");
+        const first = await ask(group.tests.flatMap(test => test.codes));
+        const missing = group.tests.filter(test => first.more && group.tests.length > 1 && !readings(first.items, test).length);
+        const all = [first, ...await Promise.all(missing.map(test => ask(test.codes)))];
+        return { label: group.label, failed: all.some(one => one.failed), items: all.flatMap(one => one.items) };
+      };
+
+      const [patient, allergies, diagnoses, medicines, ef, studies, stays, visits, immunizations, recent, teams, groups] = await Promise.all([
+        client.patient.read(),
+        find("AllergyIntolerance", "&_count=100"),
+        find("Condition", "&_count=100"),
+        find("MedicationRequest", "&status=active&_count=100"),
+        find("Observation", byCode(EF_CODES) + "&_count=100"),
+        find("DiagnosticReport", "&category=" + STUDY_CATEGORIES.join(",") + "&_sort=-date&_count=100"),
+        find("Encounter", "&class=IMP,ACUTE,NONAC&_sort=-date&_count=20"),
+        find("Encounter", "&_sort=-date&_count=20"),
+        find("Immunization", "&_count=100"),
+        find("Observation", "&_sort=-date&_count=200"),
+        find("CareTeam", "&_count=20"),
+        Promise.all(RESULT_GROUPS.map(findGroup))
+      ]);
+
+      // Puts the newest first, and keeps only active medicines, real studies and real hospital stays.
+      const date = localDay();
+      diagnoses.items.sort(newestFirst(conditionStart));
+      ef.items = ef.items.filter(observationValue).sort(newestFirst(observationDate));
+      studies.items = studies.items.filter(item => (item.category || []).some(kind => hasCode({ code: kind }, STUDY_CATEGORIES))).sort(newestFirst(observationDate)).slice(0, STUDIES);
+      stays.items = stays.items.filter(item => ["IMP", "ACUTE", "NONAC"].includes(item.class?.code) && item.status !== "planned").sort(newestFirst(visitStart)).slice(0, 1);
+      immunizations.items.sort(newestFirst(item => item.occurrenceDateTime));
+      medicines.items = await nameMedicines(client, medicines.items.filter(item => item.status === "active").sort(newestFirst(item => item.authoredOn)));
+
+      // A result found by two searches is kept once. EF results have a part of their own.
+      const results = new Map(groups.flatMap(group => group.items).concat(recent.items).filter(item => !hasCode(item, EF_CODES)).map(item => [item.id, item]));
+      const { shown, others } = splitResults([...results.values()], date);
+
+      return {
+        date, patient, allergies, diagnoses, medicines, ef, studies, stays, immunizations,
+        results: { items: shown.concat(others) },
+        missed: [ef.failed && "EF", studies.failed && "Study Conclusions", ...groups.map(group => group.failed && group.label), recent.failed && "Other Results"].filter(Boolean),
+        doctors: await findDoctors(client, patient, teams, visits.items.sort(newestFirst(visitStart))[0]),
+        answers: readAnswers(patient)
+      };
+    }
+
+    // Runs one search. "failed" is kept apart from "none found". "more" means the server has another
+    // page. Entries that the record marks as mistakes are left out.
+    async function search(client, query) {
+      const type = query.split("?")[0];
+      try {
+        const bundle = await client.request(query);
+        return {
+          failed: false,
+          more: (bundle.link || []).some(link => link.relation === "next"),
+          items: (bundle.entry || []).map(entry => entry.resource).filter(item => item?.resourceType === type
+            && !["entered-in-error", "cancelled"].includes(item.status)
+            && !(item.verificationStatus?.coding || []).some(coding => ["entered-in-error", "refuted"].includes(coding.code)))
+        };
+      } catch (error) {
+        console.warn("Could not load " + type, error);
+        return { failed: true, more: false, items: [] };
+      }
+    }
+
+    // Some records keep the medicine name in a linked Medication. This reads it. A name listed twice
+    // is kept once, but two medicines without a name both stay, because they can be different.
+    async function nameMedicines(client, items) {
+      const seen = new Set();
+      await Promise.all(items.map(async item => {
+        const link = item.medicationReference;
+        if (!link?.reference || link.display) return;
+        try {
+          const inside = (item.contained || []).find(part => "#" + part.id === link.reference);
+          link.display = codeText((inside || await client.request(link.reference)).code);
+        } catch (error) {
+          link.display = "Medicine name could not load";
+        }
+      }));
+      return items.filter(item => {
+        const name = medicationName(item).toLowerCase();
+        return /could not load|not recorded/.test(name) || (!seen.has(name) && seen.add(name));
+      });
+    }
+
+    // Finds the PCP and the cardiologist in the patient's listed practitioners and care team. When
+    // one is missing, the clinician at the most recent visit is added, so there is someone to call.
+    async function findDoctors(client, patient, teams, visit) {
+      const people = (patient.generalPractitioner || []).slice(0, 3).map(link => ({ link, role: "Primary care" }));
+      teams.items.filter(team => !team.status || team.status === "active").flatMap(team => team.participant || []).forEach(person => {
+        if (/^Practitioner(Role)?\//.test(person.member?.reference)) people.push({ link: person.member, role: (person.role || []).map(codeText).join(", "), place: person.onBehalfOf });
+      });
+      const found = await Promise.all(people.slice(0, 10).map(person => readDoctor(client, person)));
+      // A doctor who is in the record but could not be read must not show as "Not listed".
+      const failed = teams.failed || found.some(doctor => doctor.failed && !doctor.name);
+      const pick = (role, word, pattern) => {
+        const doctor = found.find(one => one.name && pattern.test(one.role));
+        return doctor ? { ...doctor, role } : { role, missing: true, name: failed ? "Could not load" : "Not listed", place: failed ? `The server did not send the ${word}.` : `No ${word} is named in this record.` };
+      };
+      const doctors = [pick("PCP", "PCP", /primary|family|general|internal/i), pick("Cardiologist", "cardiologist", /cardi/i)];
+      if (visit && doctors.some(doctor => doctor.missing)) {
+        const last = await readDoctor(client, { link: (visit.participant || []).map(person => person.individual).find(Boolean), place: visit.serviceProvider });
+        if (last.name || last.place) doctors.push({ ...last, name: last.name || "Name not recorded", role: "Last Visit, " + (formatDate(visitStart(visit)) || "No Date") });
+      }
+      return doctors;
+    }
+
+    // Reads one clinician, then the clinic: name, role, place and phone. Every step can be missing.
+    async function readDoctor(client, { link, role = "", place }) {
+      const doctor = { name: link?.display || "", role, place: place?.display || "", phone: "", failed: false };
+      const read = async one => {
+        if (!/^[A-Za-z]+\/[^/?#]+$/.test(one?.reference)) return null;
+        try { return await client.request(one.reference); } catch (error) { doctor.failed = true; return null; }
+      };
+      const phone = resource => (resource?.telecom || []).find(contact => contact.system === "phone" && contact.value)?.value || "";
+      let person = await read(link);
+      if (person?.resourceType === "PractitionerRole") {
+        const job = person;
+        doctor.role = [role, ...(job.specialty || []).map(codeText), ...(job.code || []).map(codeText)].filter(Boolean).join(", ");
+        doctor.name = job.practitioner?.display || doctor.name;
+        doctor.phone = phone(job);
+        place = place || job.organization;
+        person = doctor.name ? null : await read(job.practitioner);
+      }
+      if (person) doctor.name = formatName(person) || doctor.name;
+      doctor.phone = doctor.phone || phone(person);
+      const clinic = await read(place);
+      if (clinic) {
+        doctor.place = [clinic.name || doctor.place, clinic.address?.[0]?.city].filter(Boolean).join(", ");
+        doctor.phone = doctor.phone || phone(clinic);
+      }
+      return doctor;
+    }
+
+    // ---------- 5. Parts for both pages ----------
+
+    const $ = id => document.getElementById(id);
+    const onPhone = () => innerWidth < 880;
+
+    // Makes one element with a class and its contents. Text is always added as text, never as HTML,
+    // so nothing stored in a record can run as code.
+    function el(tag, className, ...inside) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      node.append(...inside.filter(part => part != null && part !== ""));
+      return node;
+    }
+
+    // Makes one SVG element. icon() draws a shape from the list at the top of the page.
+    function svg(tag, attributes, text = "") {
+      const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      Object.entries(attributes).forEach(([name, value]) => node.setAttribute(name, value));
+      node.textContent = text;
+      return node;
+    }
+    function icon(name) {
+      const picture = svg("svg", { class: "ic", "aria-hidden": "true" });
+      picture.append(svg("use", { href: "#i-" + name }));
+      return picture;
+    }
+
+    // Puts one page on the screen. The first page and the loading page can show a message.
+    function openPage(name, message = "", isError = false) {
+      const page = $(name + "-page");
+      document.title = page.dataset.title;
+      $("page").replaceChildren(page.content.cloneNode(true));
+      if (!message) return;
+      $("message").textContent = message;
+      $("message").hidden = false;
+      $("message").classList.toggle("error", isError);
+    }
+
+    // Makes each button at the top scroll to its part. On a phone, the patient page has three screens,
+    // and a button first opens the screen that its part is on. The address must not change, because a
+    // shared summary keeps its key there.
+    function startTabs() {
+      const tabs = [...document.querySelectorAll(".tabs a")];
+      const choose = tab => {
+        const part = $(tab.hash.slice(1)), screen = part.closest(".screen");
+        tabs.forEach(one => one.setAttribute("aria-current", one === tab));
+        document.querySelectorAll(".screen").forEach(one => one.classList.toggle("current", one === screen));
+        return part;
+      };
+      tabs.forEach(tab => tab.addEventListener("click", event => {
+        event.preventDefault();
+        const part = choose(tab);
+        if (onPhone() && part.matches(".screen")) scrollTo(0, 0);
+        else part.scrollIntoView();
+      }));
+      choose(tabs[0]);
+    }
+
+    // Fills one part of the page, or explains why there is nothing in it. "gap" writes the
+    // explanation, because the patient and the clinician need different words.
+    function fill(id, { failed, items }, draw, gap) {
+      $(id).replaceChildren(items.length && !failed ? draw(items) : gap(failed, NOTHING[id]));
+    }
+    const NOT_LOADED = "This part could not be loaded.";
+
+    // Says for the vital signs and the labs whether they loaded and whether there is something to show.
+    function resultParts({ results, missed, date }) {
+      const { shown, others } = splitResults(results.items, date);
+      const lost = group => missed.includes(group.label);
+      const read = test => readings(shown, test).length > 0;
+      const lostOthers = missed.includes("Other Results");
+      return {
+        shown, others, lostOthers,
+        vitals: { failed: VITALS.every(lost), items: VITALS.some(vital => lost(vital) || read(vital)) ? [shown] : [] },
+        labs: { failed: lostOthers && LAB_PANELS.every(lost), items: others.length || lostOthers || LAB_PANELS.some(panel => lost(panel) || panel.tests.some(read)) ? [shown] : [] }
+      };
+    }
+
+    // One doctor: role, name, place, and the phone number. A phone shows a call button.
+    function doctorBox({ role, name, place, phone }) {
+      const picture = /cardio/i.test(role) ? "stethoscope" : /visit/i.test(role) ? "calendar" : "user-round";
+      const words = el("div", "", el("div", "role", icon(picture), role), el("b", "", name), place ? el("small", "", place) : null);
+      const box = el("div", "doc", words);
+      if (phone) {
+        const number = el("a", "number only-computer", phone), call = el("a", "call only-phone", icon("phone"));
+        number.href = call.href = "tel:" + phone.replace(/[^\d+]/g, "");
+        call.setAttribute("aria-label", `Call ${name}, ${phone}`);
+        words.append(number);
+        box.append(call);
+      }
+      return box;
+    }
+
+    // A list with a date, a name and a status on each line.
+    function lines(items, read) {
+      return el("ul", "", ...items.map(item => {
+        const [when, name, status] = read(item);
+        return el("li", "ln", el("span", "", when), el("b", "", name), status ? el("span", "", status) : null);
+      }));
+    }
+
+    // A line that opens to show the rest, so nothing is dropped.
+    const more = (title, content) => el("details", "", el("summary", "", title, icon("chevron-right")), content);
+
+    // A table with column titles. Each column is a title and a class. row() makes one row from its cells,
+    // and a cell holds words or parts.
+    function sheet(kind, columns, rows) {
+      const heads = columns.map(([title, name]) => { const cell = el("th", name, title); cell.scope = "col"; return cell; });
+      const cells = parts => parts.map((part, index) => el("td", columns[index][1], ...[].concat(part)));
+      return el("table", "sheet " + kind, el("thead", "", el("tr", "", ...heads)), el("tbody", "", ...rows(cells)));
+    }
+
+    // The allergies, the diagnoses, the last admission and the immunizations.
+    const allergyList = items => el("div", "", ...items.map(item => el("p", "", el("b", "", codeText(item.code) || "Name not recorded"), el("small", "", allergyNote(item)))));
+    function diagnosisList(items) {
+      const heart = items.filter(item => HEART_DIAGNOSES.test(codeText(item.code)));
+      const rest = items.filter(item => !heart.includes(item));
+      const line = item => [formatDate(conditionStart(item).slice(0, 7)) || "No start date", codeText(item.code) || "Name not recorded", clinicalStatus(item)];
+      return el("div", "", heart.length ? lines(heart, line) : el("p", "note", "No heart or related diagnoses were found in this record."),
+        rest.length ? more(count(rest.length, "Other Entry", "Other Entries"), lines(rest, line)) : null);
+    }
+    function lastAdmission([item]) {
+      const stay = hospitalStay(item);
+      return el("div", "", el("p", "stay-dates", stay.dates), el("dl", "facts", ...stay.facts.map(([label, value]) => el("div", "", el("dt", "", label), el("dd", "", value)))));
+    }
+    function immunizationList(items) {
+      const line = item => [immunizationDate(item), codeText(item.vaccineCode) || "Name not recorded", item.status === "not-done" ? "Not given" : ""];
+      return el("div", "", lines(items.slice(0, 5), line), items.length > 5 ? more(count(items.length - 5, "More Immunization"), lines(items.slice(5), line)) : null);
+    }
+
+    // The studies, such as an echocardiogram, an ECG or an X-ray, with the conclusion of each report.
+    function studyList(items) {
+      const table = list => sheet("studies stack", [["Date", "when"], ["Study", "study"], ["Conclusion", "conclusion"]], cells => list.map(item => el("tr", "", ...cells([
+        formatDate(observationDate(item)) || "No date",
+        [el("b", "", codeText(item.code) || "Name not recorded"), ["final", "amended", "corrected", "appended"].includes(item.status) ? null : el("span", "under", capital(item.status) + " report")],
+        studyConclusion(item)
+      ]))));
+      return el("div", "", table(items.slice(0, 5)), el("p", "note", "Each conclusion is copied from the report in the record. The newest study is first."),
+        items.length > 5 ? more(count(items.length - 5, "More Study", "More Studies"), table(items.slice(5))) : null);
+    }
+
+    // Reads the EF results: the newest one, and the points of the trend from the first to the last.
+    function readEf(items) {
+      const method = item => codeText(item.method) || (hasCode(item, ["8806-2"]) ? "Echocardiogram" : hasCode(item, ["18043-0"]) ? "Ultrasound" : "Method not recorded");
+      const [latest] = items, date = observationDate(latest), value = observationValue(latest);
+      const points = items.map(item => ({ date: observationDate(item), ...readQuantity(item.valueQuantity) }))
+        .filter(point => point.unit === "%" && !point.sign && dayNumber(point.date) !== null).reverse();
+      const facts = [method(latest), [formatDate(date) || "Date not recorded", timeAgo(date)].filter(Boolean).join(", ")];
+      return {
+        date, points, facts,
+        number: /^[\d.]+%$/.test(value) ? el("strong", "big", value.slice(0, -1), el("small", "", "%")) : el("strong", "big", value),
+        list: items.length === 1 ? el("p", "note", "Only one result was found, so no trend is drawn.")
+          : more(`All ${items.length} EF Results`, lines(items, item => [formatDate(observationDate(item)) || "No date", observationValue(item), method(item)]))
+      };
+    }
+    const EF_CHART = { label: "EF", unit: "%", color: "#2563eb", step: 10, margin: 5 };
+
+    // The newest value of a vital sign in large type, with its date.
+    function valueBox({ vital, newest, failed }) {
+      if (!newest) return el("div", "value", el("b", "none", failed ? "Could not load" : "Not recorded"));
+      const pounds = vital === WEIGHT && readingUnit(newest) === "lb" ? rounded(newest.parts[0].value / 2.20462, 1) + " kg. " : "";
+      return el("div", "value", el("b", "", numbersText(newest, vital), el("small", "", withUnit("", readingUnit(newest)))),
+        el("span", "", pounds + (formatDate(newest.date) || "Date not recorded")), missingHalf(newest) ? el("span", "", missingHalf(newest)) : null);
+    }
+    function vitalTile(vital, kind, ...inside) {
+      const tile = el("div", "vital " + kind, ...inside);
+      tile.style.setProperty("--color", vital.color);
+      return tile;
+    }
+    const vitalName = vital => el("div", "vital-name", el("span", "badge", icon(vital.icon)), vital.label);
+
+    // The weight: the newest value, the change over the period, and the graph.
+    function weightTile(weight, from, to, size) {
+      const points = weight.recent.filter(reading => readingUnit(reading) === "lb").map(reading => ({ date: reading.date, value: rounded(reading.parts[0].value, 1) })).reverse();
+      const first = points[0], last = points[points.length - 1];
+      const change = first && rounded(last.value - first.value, 1);
+      const words = !points.length ? "No readings in the last 90 days, so no graph is drawn."
+        : points.length === 1 ? "Only one reading in the last 90 days, so no trend is drawn."
+        : `${change ? (change > 0 ? "Up " : "Down ") + Math.abs(change) + " lb" : "No change"} since ${shortDate(first.date, to)}.`;
+      // The first day of each month in the period goes under the graph.
+      const months = [];
+      for (let day = dayNumber(from); day <= dayNumber(to); day++) if (dayText(day).endsWith("-01")) months.push({ day, text: shortDate(dayText(day), dayText(day)) });
+      return vitalTile(WEIGHT, "weight", el("div", "", vitalName(WEIGHT), valueBox(weight), el("p", "change", words)),
+        points.length > 1 ? lineChart(points, { label: "Weight", unit: " lb", color: WEIGHT.color, from, to, months, size }) : null);
+    }
+
+    // The lab panels in three columns, then a line that opens every other result. "drawResults" draws the
+    // results of one panel.
+    function labColumns(panels, { others, lostOthers }, drawResults) {
+      const columns = [el("div"), el("div"), el("div")];
+      panels.forEach((panel, index) => columns[Math.min(index, 2)].append(el("section", "panel", el("h3", "", panel.label),
+        panel.date ? el("p", "date", panel.date) : null,
+        ...(panel.results.length ? drawResults(panel.results) : [el("p", "note", panel.failed ? "This panel could not be loaded." : "No result was found in this record.")]))));
+      const line = item => [formatDate(observationDate(item)) || "No date", codeText(item.code) || "Name not recorded", observationValue(item) || "Not recorded"];
+      return [el("div", "panels", ...columns),
+        others.length ? more(count(others.length, "Other Result"), lines(others, line)) : null,
+        lostOthers ? el("p", "note", "Other results could not be loaded.") : null];
+    }
+
+    // The box above the labs. "headline" is used when some results are outside their range.
+    function labBox(compared, kind, headline, key) {
+      if (!compared.length) return null;
+      const allGood = compared.every(result => result.kind === "ok");
+      const words = !allGood ? headline : compared.length === 1 ? "The 1 result compared is in the usual range." : `All ${compared.length} results compared are in the usual range.`;
+      return el("div", "box " + (allGood ? "good" : kind), el("b", "", words), key.length ? el("div", "key", ...key) : null);
+    }
+    const isAre = number => number === 1 ? "is" : "are";
+
+    // A mark that says in words and in color where a result sits.
+    const PLACES = { ok: { icon: "check", words: "In Range" }, high: { icon: "up", words: "High" }, low: { icon: "down", words: "Low" } };
+    const flag = (kind, words = PLACES[kind].words) => el("span", "flag " + kind, icon(PLACES[kind].icon), words);
+
+    // Draws a line chart, first date on the left. The EF trend and the weight graph both use it. "size"
+    // is the width and height on a computer. A phone gets the width of its screen, so that the words
+    // stay readable.
+    function lineChart(points, { label, unit, color, step, margin = 1, size, from = points[0].date, to = points[points.length - 1].date, months }) {
+      const screen = document.documentElement.clientWidth;
+      const [width, height] = onPhone() ? [Math.max(250, screen - (months ? 100 : 68)), 175] : size, left = 44, right = months ? 46 : 26, top = 26, bottom = 30;
+      const values = points.map(point => point.value), least = Math.min(...values) - margin, most = Math.max(...values) + margin;
+      step = step || [2, 5, 10, 20, 50].find(gap => (most - least) / gap <= 4) || 100;
+      const low = Math.max(0, Math.floor(least / step) * step), high = Math.ceil(most / step) * step;
+      const first = dayNumber(from), last = dayNumber(to), inset = months ? 0 : 22;
+      const x = day => first === last ? (left + width - right) / 2 : left + inset + (day - first) / (last - first) * (width - left - right - inset);
+      const y = value => top + (high - value) / (high - low) * (height - top - bottom);
+      const chart = svg("svg", { viewBox: `0 0 ${width} ${height}`, class: "chart", role: "img", "aria-label": `${label} over time: ` + points.map(point => `${rounded(point.value, 1)}${unit} on ${formatDate(point.date)}`).join(", ") });
+      const draw = (tag, attributes, text) => chart.append(svg(tag, attributes, text));
+
+      for (let value = low; value <= high; value += step) {
+        draw("line", { x1: left, x2: width, y1: y(value), y2: y(value), class: "grid" });
+        draw("text", { x: left - 8, y: y(value) + 4, "text-anchor": "end" }, value + (unit === "%" ? "%" : ""));
+      }
+      const at = points.map(point => [x(dayNumber(point.date)), y(point.value)]);
+      if (at.length > 1) draw("path", { d: "M" + at.map(([px, py]) => px.toFixed(1) + " " + py.toFixed(1)).join("L"), class: "line", stroke: color });
+      let labeled = -1000;
+      at.forEach(([px, py], index) => {
+        const newest = index === at.length - 1;
+        draw("circle", { cx: px, cy: py, r: newest ? 6 : months ? 3 : 4.5, class: "point", fill: color });
+        if (months && newest) draw("text", { x: px + 10, y: py + 5, class: "label" }, rounded(points[index].value, 1));
+        // Labels that would overlap are left out here. Every EF value is in the list below the chart.
+        if (months || !(newest || (px - labeled > 62 && at[at.length - 1][0] - px > 62))) return;
+        labeled = px;
+        draw("text", { x: px, y: py - 12, class: "label", "text-anchor": "middle" }, rounded(points[index].value, 1) + unit);
+        draw("text", { x: newest && at.length > 1 ? px + 24 : px, y: height - 8, "text-anchor": newest && at.length > 1 ? "end" : "middle" }, formatDate(points[index].date.slice(0, 7)));
+      });
+      (months || []).forEach(month => draw("text", { x: x(month.day), y: height - 8, "text-anchor": "middle" }, month.text));
+      return chart;
+    }
+
+    // ---------- 6. Patient page: plain words, usual ranges, the medicine check and the QR code ----------
+
+    function showPatientPage(data) {
+      record = data;
+      openPage("patient");
+      const facts = identity(data.patient), results = resultParts(data);
+      const born = facts.find(([label]) => label.startsWith("Birth"))[1];
+      document.querySelectorAll(".face").forEach(badge => { badge.textContent = initials(data.patient); });
+      $("made").textContent = formatDate(data.date);
+      $("phone-name").append(el("b", "", facts[0][1]), el("small", "", "DOB: " + born));
+      $("who").append(...facts.map(([label, value], index) => el("div", "", el("dt", "", label), el("dd", "", index ? value : el("h1", "", value)))));
+      $("doctors").append(...data.doctors.map(doctorBox));
+
+      const part = (id, source, draw) => fill(id, source, draw, patientGap);
+      part("allergies", data.allergies, allergyList);
+      part("ef", data.ef, patientEf);
+      part("studies", data.studies, studyList);
+      part("vitals", results.vitals, () => vitalTiles(results.shown, data));
+      part("labs", results.labs, () => labBars(results, data));
+      part("diagnoses", data.diagnoses, diagnosisList);
+      part("hospital", data.stays, lastAdmission);
+      part("immunizations", data.immunizations, immunizationList);
+      part("medicine-list", data.medicines, medicineCheck);
+
+      $("share-button").addEventListener("click", shareRecord);
+      $("copy-link").addEventListener("click", copyLink);
+      $("sign-out").addEventListener("click", signOut);
+      startTabs();
+    }
+
+    // Tells the patient what an empty part means. A part that failed to load gets a button to try again.
+    function patientGap(failed, [title, note]) {
+      if (!failed) return el("div", "missing", el("b", "", title), el("p", "", note));
+      const again = el("button", "button", "Try Again");
+      again.type = "button";
+      again.addEventListener("click", () => location.reload());
+      return el("div", "missing", el("b", "", NOT_LOADED), el("p", "", "The server did not send it. If this happens again, sign out and sign in."), again);
+    }
+
+    // The newest EF, the trend, and what EF means.
+    function patientEf(items) {
+      const { number, facts, points, list } = readEf(items);
+      return el("div", "",
+        el("div", "ef-patient",
+          el("div", "ef-side", number, el("p", "ef-words", el("b", "", "Most Recent"), ...facts.map(fact => el("span", "", fact)))),
+          points.length ? lineChart(points, { ...EF_CHART, size: [680, 205] }) : null,
+          el("p", "note", "EF is the share of blood the left ventricle pumps out with each beat. Ask your clinician what this number means for you.")),
+        list);
+    }
+
+    // The vital signs. Each tile shows the newest value, the 90-day average and the usual adult range.
+    // Weight shows a graph in place of the average.
+    function vitalTiles(items, data) {
+      const { date, patient } = data, from = dayText(dayNumber(date) - DAYS);
+      const tiles = VITALS.map(vital => readVital(vital, items, data)).map(one => one.vital === WEIGHT ? weightTile(one, from, date, [680, 205])
+        : vitalTile(one.vital, "", vitalName(one.vital), el("div", "numbers", valueBox(one), averageBox(one)),
+          age(patient) >= 18 ? el("p", "usual", `Usual range: ${one.vital.usual}.`) : null));
+      return el("div", "",
+        el("div", "period", el("h3", "", "My Last 90 Days"), el("span", "note", `${shortDate(from, date)} to ${formatDate(date)}.`)),
+        el("div", "vitals", ...tiles));
+    }
+    function averageBox({ vital, mean, failed }) {
+      return el("div", "average", el("span", "", "90-Day Average"),
+        el("b", "", mean ? withUnit(mean.text, vital.unit) : failed ? "Could not load" : "No readings"),
+        failed && !mean ? null : el("span", "", mean ? `From ${count(mean.count, "reading")}.` : "In the last 90 days."));
+    }
+
+    // The labs. A bar under each result shows where the number sits in its range.
+    function labBars(results, data) {
+      const panels = LAB_PANELS.map(panel => readPanel(panel, results.shown, data));
+      const compared = panels.flatMap(panel => panel.results).filter(result => result.kind);
+      const good = compared.filter(result => result.kind === "ok").length, outside = compared.length - good;
+      const headline = `${good} of ${count(compared.length, "result")} ${isAre(good)} in the usual range. ${outside} ${isAre(outside)} outside it.`;
+      const key = [flag("ok"), flag("high"), flag("low"), el("span", "", "The dot shows where my result sits. The green part is the usual range.")];
+      return el("div", "", labBox(compared, "good", headline, key), ...labColumns(panels, results, list => list.map(labBar)).filter(Boolean));
+    }
+    function labBar({ test, number, unit, range, kind, day, none }) {
+      if (none) return el("div", "test", el("div", "test-top", el("b", "", test.label), el("span", "", none)));
+      return el("div", "test",
+        el("div", "test-top", el("b", "", test.label), el("strong", "", number, el("small", "", withUnit("", unit)))),
+        kind ? rangeBar(Number(number), range, kind) : null,
+        el("div", "test-foot", el("span", "", (day ? day + ". " : "") + (range ? "Usual range: " + rangeText(range, unit) : "No range to compare.")), kind ? flag(kind) : null));
+    }
+
+    // Draws where a number sits: blue is low, green is the usual range, amber is high.
+    function rangeBar(value, { low, high, below }, kind) {
+      const top = high ?? below, space = low == null ? top * 0.4 : top == null ? low * 1.4 : (top - low) * 0.4;
+      const start = low == null || top == null ? 0 : low - space, end = (top ?? low) + space;
+      const place = number => Math.max(2, Math.min(98, (number - start) / (end - start) * 100));
+      const part = (name, width) => { const piece = el("i", name); piece.style.flexBasis = width + "%"; return piece; };
+      const dot = el("u", kind);
+      dot.style.left = place(value) + "%";
+      return el("div", "range", low == null ? null : part("low", place(low)), part("ok", 0), top == null ? null : part("high", 100 - place(top)), dot);
+    }
+
+    // The active medicines, with three answers for each.
+    function medicineCheck(items) {
+      showProgress();
+      return el("div", "", ...medicineGroups(items).flatMap(({ title, list }) => [el("div", "list-title", title), ...list.map(medicineRow)]));
+    }
+
+    // One medicine with its answer buttons. A chosen answer shows a mark as well as a color.
+    function medicineRow(item) {
+      const name = medicationName(item);
+      const choices = Object.entries(ANSWERS).map(([value, answer]) => {
+        const input = el("input");
+        input.type = "radio";
+        input.name = "medicine-" + item.id;
+        input.checked = record.answers[item.id]?.value === value;
+        input.addEventListener("change", () => saveAnswer(item, value));
+        return el("label", value, input, el("span", "", icon(answer.icon), answer.words));
+      });
+      const row = el("div", "med", el("div", "", el("b", "", name), el("small", "", doseText(item).replace(/\.$/, "") + ". Active in my record.")), el("div", "choices", ...choices));
+      row.setAttribute("role", "radiogroup");
+      row.setAttribute("aria-label", name);
+      return row;
+    }
+
+    // Answers stay in this browser tab, and Sign Out erases them. The hospital record never changes.
+    const answersKey = patient => "euvo-answers-" + patient.id;
+    function readAnswers(patient) {
+      try { return JSON.parse(sessionStorage.getItem(answersKey(patient))) || {}; } catch (error) { return {}; }
+    }
+
+    // Saves one answer with today's date. A QR code on screen no longer matches the answers, so it is
+    // removed.
+    function saveAnswer(item, value) {
+      record.answers[item.id] = { value, date: localDay() };
+      sessionStorage.setItem(answersKey(record.patient), JSON.stringify(record.answers));
+      showProgress();
+      if ($("qr").hidden) return;
+      showCode(false);
+      $("share-status").textContent = "Your answers changed. Create a new QR code.";
+    }
+
+    // Counts the answers. The patient sees "3 of 6 answered" beside the title.
+    const unanswered = () => record.medicines.items.filter(item => !record.answers[item.id]).length;
+    const noAnswer = number => `${number} ${number === 1 ? "medicine has" : "medicines have"} no answer`;
+    function showProgress() {
+      const total = record.medicines.items.length;
+      $("progress").textContent = `${total - unanswered()} of ${total} answered`;
+    }
+
+    function signOut(event) {
       event.preventDefault();
       sessionStorage.clear();
       location.href = "./";
-    });
-
-    document.getElementById("share").addEventListener("click", function () {
-      createHealthLink(summary).catch(function (error) {
-        document.getElementById("share-status").textContent = error.message || String(error);
-      });
-    });
-
-    // The sandbox does not implement Patient/$summary. These reads are the
-    // sections of an International Patient Summary, scoped to the signed-in patient.
-    function loadSummary(client) {
-      var id = client.patient.id;
-      return Promise.all([
-        client.patient.read(),
-        search(client, "Condition", id),
-        search(client, "AllergyIntolerance", id),
-        search(client, "MedicationRequest", id),
-        search(client, "Immunization", id),
-        search(client, "Observation", id)
-      ]).then(function (rows) {
-        summary = {
-          patient: rows[0],
-          problems: rows[1],
-          allergies: rows[2],
-          medications: rows[3],
-          immunizations: rows[4],
-          results: rows[5]
-        };
-        return summary;
-      });
     }
 
-    function search(client, type, patientId) {
-      return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=20")
-        .then(function (bundle) {
-          return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
+    // ---------- 7. Clinician page: compact tables, with the answers to review marked ----------
+
+    function showClinicianPage(data) {
+      record = data;
+      openPage("clinician");
+      const results = resultParts(data);
+      $("made").textContent = formatDate(data.date);
+      $("who").append(...identity(data.patient).map(([label, value], index) => el("div", "", el("dt", "", label), el("dd", "", index ? value : el("h1", "", value)))));
+      $("doctors").append(...data.doctors.map(doctorBox));
+
+      const part = (id, source, draw) => fill(id, source, draw, clinicianGap);
+      part("allergies", data.allergies, allergyList);
+      reviewBox(medicineGroups(data.medicines.items).flatMap(group => group.list).filter(needsReview));
+      part("ef", data.ef, clinicianEf);
+      part("vitals", results.vitals, () => vitalTable(results.shown, data));
+      part("studies", data.studies, studyList);
+      part("medicine-list", data.medicines, medicineTable);
+      part("labs", results.labs, () => labTables(results, data));
+      part("hospital", data.stays, lastAdmission);
+      part("diagnoses", data.diagnoses, diagnosisList);
+      part("immunizations", data.immunizations, immunizationList);
+
+      $("print").addEventListener("click", () => print());
+      startTabs();
+    }
+
+    const clinicianGap = (failed, [title]) => el("div", "missing", el("b", "", failed ? NOT_LOADED : title), el("p", "", "This does not mean there are none."));
+
+    // An answer of Not Taking or Not Sure is one to review with the patient. These are named beside the
+    // allergies. With none, the allergies take the whole row.
+    const needsReview = item => ["not-taking", "not-sure"].includes(record.answers[item.id]?.value);
+    function reviewBox(items) {
+      const name = item => medicationName(item).split(" / ").map(part => part.replace(/ [\d.,]+ ?(MG|MCG|UNT|MEQ)\b.*$/i, "")).join(" / ");
+      $("answers").append(...items.map(item => el("p", "", el("b", "", name(item)), " ", el("span", "answer-word", ANSWERS[record.answers[item.id].value].words))));
+      if (items.length) return;
+      $("review").remove();
+      $("allergy-list").style.removeProperty("--span");
+    }
+
+    // The newest EF with the change since the first result, and the trend.
+    function clinicianEf(items) {
+      const { number, facts, points, list, date } = readEf(items);
+      const first = points[0], last = points[points.length - 1];
+      const change = points.length > 1 && last.date === date ? rounded(last.value - first.value, 1) : null;
+      const headline = change === null ? "Most Recent" : `${change ? (change > 0 ? "Up " : "Down ") + count(Math.abs(change), "point") : "No change"} since ${formatDate(first.date.slice(0, 7))}.`;
+      return el("div", "",
+        el("div", "ef-line", number, el("p", "ef-words", el("b", "", headline), ...facts.map(fact => el("span", "", fact)))),
+        points.length ? lineChart(points, { ...EF_CHART, size: [400, 345] }) : null,
+        list);
+    }
+
+    // The vital signs in one table, then the weight graph. The date and the number of readings show once
+    // above the table when every row has the same, and inside the rows when they differ.
+    function vitalTable(items, data) {
+      const { date } = data, from = dayText(dayNumber(date) - DAYS);
+      const rows = VITALS.filter(vital => vital !== WEIGHT).map(vital => readVital(vital, items, data));
+      const day = reading => formatDate(reading.date) || "Date not recorded";
+      const days = [...new Set(rows.filter(row => row.newest).map(row => day(row.newest)))], counts = [...new Set(rows.filter(row => row.mean).map(row => row.mean.count))];
+      const period = `${shortDate(from, date)} to ${formatDate(date)}.`;
+      const intro = (days.length === 1 ? `Latest readings are from ${days[0]}. ` : "")
+        + (!counts.length ? "No averages are shown for " : counts.length === 1 ? `Averages use ${count(counts[0], "reading")} from ` : "Averages use the readings from ") + period;
+      const latest = ({ vital, newest, failed }) => !newest ? (failed ? "Could not load" : "Not recorded")
+        : [el("span", "latest", numbersText(newest, vital)), withUnit("", readingUnit(newest)), ...[days.length > 1 && day(newest), missingHalf(newest)].filter(Boolean).map(text => el("span", "under", text))];
+      const mean = ({ vital, mean, failed }) => !mean ? (failed ? "Could not load" : "No readings") : [el("b", "", mean.text), withUnit("", vital.unit), counts.length > 1 ? el("span", "under", count(mean.count, "reading")) : null];
+      return el("div", "", el("p", "note", intro),
+        sheet("vital-table", [["Vital Sign", ""], ["Latest", ""], ["90-Day Average", ""]], cells => rows.map(row => el("tr", "", ...cells([el("b", "", row.vital.label), latest(row), mean(row)])))),
+        weightTile(readVital(WEIGHT, items, data), from, date, [350, 150]));
+    }
+
+    // The medicines: the class, the record, and the patient's answer. Answers to review are marked.
+    function medicineTable(items) {
+      const { answers } = record, silent = unanswered(), reviews = items.filter(needsReview).length;
+      const headline = silent === items.length ? "The patient has not answered yet. Ask about each medicine."
+        : `${count(reviews, "answer")} to review with the patient.` + (silent ? ` ${noAnswer(silent)}.` : "");
+      const days = [...new Set(items.map(item => answers[item.id]?.date).filter(Boolean).map(formatDate))];
+      const answerCell = item => {
+        const answer = answers[item.id];
+        if (!answer) return el("span", "says", "No Answer");
+        return [el("span", "says " + (needsReview(item) ? "review" : "taking"), ANSWERS[answer.value].words), days.length > 1 ? el("span", "under", formatDate(answer.date)) : null];
+      };
+      const title = text => { const cell = el("th", "list-row", text); cell.colSpan = 4; cell.scope = "colgroup"; return el("tr", "", cell); };
+      return el("div", "",
+        el("p", "headline" + (reviews || silent ? " warn" : ""), headline),
+        sheet("meds stack", [["Class", "kind"], ["Medicine", ""], ["Record", "in-record"], ["Patient Says", "answer"]], cells => medicineGroups(items).flatMap(group => [title(group.title),
+          ...group.list.map(item => el("tr", needsReview(item) ? "look" : "", ...cells([medicineClasses(item).join(", "), [el("b", "", medicationName(item)), doseText(item)], capital(item.status) || "Unknown", answerCell(item)])))])),
+        el("p", "note", (days.length === 1 ? `The patient answered on ${days[0]}. ` : "") + "Every medicine here is active in the record. The record was not changed."));
+    }
+
+    // The labs in tables. The results that are outside their range are named first.
+    function labTables(results, data) {
+      const panels = LAB_PANELS.map(panel => readPanel(panel, results.shown, data));
+      const compared = panels.flatMap(panel => panel.results).filter(result => result.kind);
+      const outside = compared.filter(result => result.kind !== "ok");
+      const headline = `${outside.length} of ${count(compared.length, "result")} ${isAre(outside.length)} outside the usual range.`;
+      const row = ({ test, number, unit, range, kind, day, none }) => none ? [test.short, none, ""] : [test.short,
+        [el("b", "", number), el("span", "unit", withUnit("", unit)), ...(["high", "low"].includes(kind) ? [" ", el("span", "mark " + kind, PLACES[kind].words)] : []), day ? el("span", "under", day) : null],
+        range ? capital(rangeText(range, unit)) : "No range"];
+      const table = list => [sheet("", [["Test", ""], ["Result", ""], ["Usual Range", ""]], cells => list.map(result => el("tr", "", ...cells(row(result)))))];
+      return el("div", "", labBox(compared, "warn", headline, outside.map(({ test, number, unit, kind }) => flag(kind, `${test.short} ${withUnit(number, unit)}`))),
+        ...labColumns(panels, results, table).filter(Boolean));
+    }
+
+    // ---------- 8. Share: build, encrypt and store the summary, draw the QR code, and open it again ----------
+    // The link follows the SMART Health Links specification:
+    // https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html
+
+    const JOSE = "https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm";
+    const loinc = (code, display) => ({ coding: [{ system: "http://loinc.org", code, display }] });
+
+    // Turns text or bytes into letters that are safe inside a link, and back.
+    function toLink(value) {
+      const bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
+      return btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join("")).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+    }
+    const fromLink = text => Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), letter => letter.charCodeAt(0));
+
+    // Wraps a resource for the document and gives it an address. The server's own notes about the
+    // entry are left out, which keeps the file small.
+    function entry({ meta, text, ...resource }) {
+      return { fullUrl: "urn:uuid:" + crypto.randomUUID(), resource };
+    }
+
+    // Writes lines as simple paragraphs. Special characters are made safe.
+    function narrative(list) {
+      const safe = text => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return { status: "generated", div: `<div xmlns="http://www.w3.org/1999/xhtml">${list.map(line => `<p>${safe(line)}</p>`).join("")}</div>` };
+    }
+
+    // One section of the document: words a person can read, and links to its FHIR resources. An empty
+    // section says why it is empty, and a section that loaded in part names what is absent.
+    function section(title, code, entries, describe, { failed, missed = [], extra = [] } = {}) {
+      const part = { title, code: loinc(code, title) };
+      const absent = missed.map(name => name + ": Could not be loaded");
+      if (entries.length) return { ...part, text: narrative(entries.map(item => describe(item.resource)).concat(absent)), entry: entries.concat(extra).map(item => ({ reference: item.fullUrl })) };
+      const reason = failed || missed.length ? NOT_LOADED : "No entries were found. This does not mean there are none.";
+      return { ...part, text: narrative([reason, ...absent]), emptyReason: { coding: [{ system: "http://terminology.hl7.org/CodeSystem/list-empty-reason", code: "unavailable", display: "Unavailable" }], text: reason } };
+    }
+
+    // Puts the record and the patient's answers into one FHIR document, with the sections of an
+    // International Patient Summary. Of the Patient, only the name, sex, birth date and MRN are kept.
+    // Of each report, only the parts that show on the page are kept.
+    function summaryBundle(data) {
+      const { id, name, gender, birthDate, identifier = [] } = data.patient;
+      const patient = entry({ resourceType: "Patient", id, name, gender, birthDate, identifier: identifier.filter(isRecordNumber).slice(0, 1) });
+      if (!patient.resource.identifier.length) delete patient.resource.identifier;
+      const reports = data.studies.items.map(({ resourceType, id, status, category, code, subject, effectiveDateTime, effectivePeriod, issued, conclusion, conclusionCode }) =>
+        entry({ resourceType, id, status, category, code, subject, effectiveDateTime, effectivePeriod, issued, conclusion, conclusionCode }));
+      const [problems, allergies, medicines, immunizations, ef, results, stays] = [data.diagnoses, data.allergies, data.medicines, data.immunizations, data.ef, data.results, data.stays].map(part => part.items.map(entry));
+      const observations = ef.concat(results);
+
+      // One MedicationStatement for each answer. It points to the prescription it is about, and it
+      // names the patient as the source.
+      const statements = medicines.filter(item => data.answers[item.resource.id]).map(item => {
+        const answer = data.answers[item.resource.id];
+        return entry({
+          resourceType: "MedicationStatement", id: crypto.randomUUID(), basedOn: [{ reference: item.fullUrl }], status: ANSWERS[answer.value].status,
+          medicationCodeableConcept: item.resource.medicationCodeableConcept || { text: medicationName(item.resource) },
+          subject: { reference: patient.fullUrl }, dateAsserted: answer.date,
+          informationSource: { reference: patient.fullUrl, display: "Patient" }, note: [{ text: "Patient's answer: " + ANSWERS[answer.value].words }]
+        });
+      });
+
+      const nameOf = concept => codeText(concept) || "Name not recorded";
+      const resultValue = item => item.resourceType === "DiagnosticReport" ? studyConclusion(item) : (observationValue(item) || "value not recorded") + ",";
+      const composition = entry({
+        resourceType: "Composition", id: crypto.randomUUID(), status: "final", type: loinc("60591-5", "Patient summary Document"),
+        subject: { reference: patient.fullUrl }, date: new Date().toISOString(), title: "Heart summary shared by the patient",
+        author: [{ reference: patient.fullUrl, display: "Patient, using Euvo" }],
+        section: [
+          section("Problems", "11450-4", problems, item => `${nameOf(item.code)}: ${formatDate(conditionStart(item)) || "start date not recorded"}, ${clinicalStatus(item)}`, data.diagnoses),
+          section("Allergies and intolerances", "48765-2", allergies, item => `${nameOf(item.code)}. ${allergyNote(item)}`, data.allergies),
+          section("Medications", "10160-0", medicines, item => {
+            const answer = data.answers[item.id];
+            return `${medicationName(item)}. Record: ${item.status}. Patient: ${answer ? `${ANSWERS[answer.value].words} (${formatDate(answer.date)})` : "no answer"}`;
+          }, { failed: data.medicines.failed, extra: statements }),
+          section("Immunizations", "11369-6", immunizations, item => `${nameOf(item.vaccineCode)}: ${immunizationDate(item)}${item.status === "not-done" ? ", not given" : ""}`, data.immunizations),
+          section("Results", "30954-2", reports.concat(observations), item => `${nameOf(item.code)}: ${resultValue(item)} ${formatDate(observationDate(item)) || "date not recorded"}`, { missed: data.missed }),
+          section("Encounters", "46240-8", stays, item => "Last admission: " + [hospitalStay(item).dates, ...hospitalStay(item).facts.map(fact => fact[1])].join(", "), data.stays),
+          { title: "Care team", code: loinc("85847-2", "Patient Care team information"), text: narrative(data.doctors.map(doctor => `${doctor.role}: ${[doctor.name, doctor.place, doctor.phone].filter(Boolean).join("; ")}`)) }
+        ]
+      });
+
+      const bundle = {
+        resourceType: "Bundle", type: "document", timestamp: new Date().toISOString(),
+        identifier: { system: "urn:ietf:rfc:3986", value: "urn:uuid:" + crypto.randomUUID() },
+        entry: [composition, patient, ...problems, ...allergies, ...medicines, ...statements, ...immunizations, ...reports, ...observations, ...stays]
+      };
+      // Links back to "Patient/123" are changed to the patient inside this document.
+      return JSON.parse(JSON.stringify(bundle).split(`"Patient/${id}"`).join(`"${patient.fullUrl}"`));
+    }
+
+    // Encrypts the summary in this browser, stores the locked file on the public demo server, and
+    // gives back a link that holds the address and the key. The key is never sent to the server.
+    async function createHealthLink(data, tell) {
+      tell("Encrypting the summary…");
+      const jose = await import(JOSE);
+      const key = crypto.getRandomValues(new Uint8Array(32));
+      const file = await new jose.CompactEncrypt(new TextEncoder().encode(JSON.stringify(summaryBundle(data))))
+        .setProtectedHeader({ alg: "dir", enc: "A256GCM", cty: "application/fhir+json" }).encrypt(key);
+
+      tell("Storing the encrypted file…");
+      const exp = Math.floor(Date.now() / 1000) + LINK_HOURS * 3600;
+      const created = await fetch(LINK_SERVER, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ exp }) });
+      if (!created.ok) throw new Error(`The health link server did not respond (${created.status}).`);
+      const { id, managementToken } = await created.json();
+      const url = `${LINK_SERVER}/${encodeURIComponent(id)}`;
+      const stored = await fetch(url + "/file", { method: "POST", headers: { "content-type": "application/fhir+json", authorization: "Bearer " + managementToken }, body: file });
+      if (!stored.ok) throw new Error(`The encrypted summary could not be stored (${stored.status}).`);
+      return "shlink:/" + toLink(JSON.stringify({ url, key: toLink(key), exp, label: "Euvo heart summary" }));
+    }
+
+    // Runs when the patient selects Create QR Code. The code opens index.html, which shows the clinician
+    // page. The part of the address after # is never sent to the website.
+    async function shareRecord() {
+      const button = $("share-button"), status = $("share-status");
+      button.disabled = true;
+      showCode(false);
+      try {
+        const shlink = await createHealthLink(record, text => { status.textContent = text; });
+        const link = new URL("index.html#" + shlink, location.href).href;
+        $("open-view").href = link;
+        $("open-demo").href = "https://viewer.tcpdev.org/shlink.html#" + shlink;
+        $("qr").replaceChildren();
+        new QRCode($("qr"), { text: link, width: 528, height: 528, colorDark: "#0b1b33", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.L });
+        showCode(true);
+        const left = unanswered();
+        status.textContent = "Ready to scan." + (left ? ` ${noAnswer(left)} yet.` : "");
+        $("share").scrollIntoView({ block: onPhone() ? "start" : "nearest" });
+      } catch (error) {
+        status.textContent = "No QR code was made. " + error.message;
+      }
+      button.disabled = false;
+    }
+
+    // Switches between the empty frame and the finished QR code with its links.
+    function showCode(ready) {
+      $("qr").hidden = $("share-links").hidden = !ready;
+      $("qr-empty").hidden = ready;
+      $("share-label").textContent = ready ? "Create New QR Code" : "Create QR Code";
+    }
+
+    async function copyLink() {
+      try {
+        await navigator.clipboard.writeText($("open-view").href);
+        $("share-status").textContent = "Link copied.";
+      } catch (error) {
+        $("share-status").textContent = "Could not copy. Open the clinician page and copy its address.";
+      }
+    }
+
+    // Opens a QR code link. It reads the address and the key from the part after #, asks the server
+    // for the locked file, and unlocks it here.
+    async function openSummary() {
+      const expired = "This link has expired or was removed. Ask the patient to create a new QR code.";
+      const letters = /shlink:\/([\w-]+)/.exec(location.hash)?.[1];
+      if (!letters) throw new Error("No summary in this link. Scan the patient's QR code again.");
+      let link;
+      try { link = JSON.parse(new TextDecoder().decode(fromLink(letters))); } catch (error) { throw new Error("This link is damaged. Scan the patient's QR code again."); }
+      if (!link.url?.startsWith(LINK_SERVER + "/")) throw new Error("This page opens Euvo links only.");
+      if (link.exp * 1000 < Date.now()) throw new Error(expired);
+
+      const answer = await fetch(link.url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ recipient: "Euvo clinician page" }) });
+      if (answer.status === 404) throw new Error(expired);
+      if (!answer.ok) throw new Error(`The health link server did not respond (${answer.status}). Try again.`);
+      const [file] = (await answer.json()).files || [];
+      if (!file) throw new Error("This link has no summary in it.");
+      let locked = file.embedded;
+      if (!locked) {
+        const download = await fetch(file.location);
+        if (!download.ok) throw new Error(`The summary could not be downloaded (${download.status}). Try again.`);
+        locked = await download.text();
+      }
+      const jose = await import(JOSE);
+      try { return JSON.parse(new TextDecoder().decode((await jose.compactDecrypt(locked.trim(), fromLink(link.key))).plaintext)); }
+      catch (error) { throw new Error("The summary could not be unlocked. Scan the patient's QR code again."); }
+    }
+
+    // Reads the document back into the same shape that loadRecord() makes.
+    function readSummary(bundle) {
+      const all = type => bundle.entry.filter(item => item.resource.resourceType === type);
+      const plain = type => all(type).map(item => item.resource);
+      const [composition] = plain("Composition");
+      const find = code => composition.section.find(part => part.code.coding[0].code === code) || {};
+      const written = code => [...new DOMParser().parseFromString(find(code).text?.div || "", "text/html").querySelectorAll("p")].map(line => line.textContent);
+      const part = (type, code) => ({ items: plain(type), failed: find(code).emptyReason?.text === NOT_LOADED });
+      const missed = written("30954-2").filter(line => line.endsWith(": Could not be loaded")).map(line => line.split(": ")[0]);
+      const isEf = item => hasCode(item, EF_CODES);
+      const requests = all("MedicationRequest"), answers = {};
+      plain("MedicationStatement").forEach(statement => {
+        const request = requests.find(item => item.fullUrl === statement.basedOn[0].reference);
+        const value = Object.keys(ANSWERS).find(key => ANSWERS[key].status === statement.status);
+        if (request && value) answers[request.resource.id] = { value, date: statement.dateAsserted };
+      });
+      return {
+        date: localDay(new Date(composition.date)), patient: plain("Patient")[0], missed, answers,
+        allergies: part("AllergyIntolerance", "48765-2"), diagnoses: part("Condition", "11450-4"), medicines: part("MedicationRequest", "10160-0"),
+        immunizations: part("Immunization", "11369-6"), stays: part("Encounter", "46240-8"),
+        ef: { items: plain("Observation").filter(isEf), failed: missed.includes("EF") },
+        studies: { items: plain("DiagnosticReport"), failed: missed.includes("Study Conclusions") },
+        results: { items: plain("Observation").filter(item => !isEf(item)) },
+        // Each doctor is one written line: "PCP: name; place; phone".
+        doctors: written("85847-2").map(line => {
+          const [role, rest] = [line.slice(0, line.indexOf(": ")), line.slice(line.indexOf(": ") + 2).split("; ")];
+          const phone = rest.length > 1 && /^[\d+(][\d ().+-]{5,}$/.test(rest[rest.length - 1]) ? rest.pop() : "";
+          return { role, name: rest[0], place: rest.slice(1).join(", "), phone };
         })
-        .catch(function () { return []; });
+      };
     }
 
-    function showSummary(data) {
-      document.getElementById("signed-out").hidden = true;
-      document.getElementById("record").hidden = false;
-      var patient = data.patient;
-      document.getElementById("identity").textContent = [
-        formatName(patient),
-        patient.gender || "gender not recorded",
-        patient.birthDate || "birth date not recorded",
-        formatAge(patient.birthDate)
-      ].join(" · ");
-      fillList("problems", data.problems, function (item) { return codeText(item.code); });
-      fillList("allergies", data.allergies, function (item) { return codeText(item.code); });
-      fillList("medications", data.medications, medicationName);
-      fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); });
-      fillList("results", data.results, resultLine);
+    // ---------- 9. List the test patients ----------
+
+    // Ten synthetic patients, stored in the sandbox by add-test-patients.py. The list is written here,
+    // so nothing is requested from the sandbox before sign-in.
+    const TEST_PATIENTS = [
+      { id: "euvo-test-01", name: "Mr. Walter Testpatient", born: "1956-04-12", shows: "EF improved from 28% to 40%" },
+      { id: "euvo-test-02", name: "Ms. Denise Testpatient", born: "1963-09-03", shows: "Dilated cardiomyopathy, EF 32%" },
+      { id: "euvo-test-03", name: "Mr. Hector Testpatient", born: "1948-01-27", shows: "Reduced EF with kidney disease" },
+      { id: "euvo-test-04", name: "Ms. Loretta Testpatient", born: "1944-11-18", shows: "Preserved EF with atrial fibrillation" },
+      { id: "euvo-test-05", name: "Mr. Raymond Testpatient", born: "1952-07-30", shows: "Mildly reduced EF after a heart attack" },
+      { id: "euvo-test-06", name: "Ms. Gloria Testpatient", born: "1958-02-14", shows: "EF recovered from 25% to 55%" },
+      { id: "euvo-test-07", name: "Mr. Marcus Testpatient", born: "1971-05-09", shows: "Falling EF with weight gain" },
+      { id: "euvo-test-08", name: "Ms. Priscilla Testpatient", born: "1966-10-21", shows: "Heart failure after chemotherapy" },
+      { id: "euvo-test-09", name: "Mr. Stanley Testpatient", born: "1941-08-25", shows: "Reduced EF with atrial fibrillation" },
+      { id: "euvo-test-10", name: "Ms. Vivian Testpatient", born: "1969-12-05", shows: "Reduced EF with iron deficiency anemia" }
+    ];
+
+    // Selecting a test patient starts SMART sign-in as that patient.
+    function showTestPatients() {
+      openPage("test");
+      $("people").append(...TEST_PATIENTS.map(({ id, name, born, shows }) => {
+        const [, given, family] = name.split(" ");
+        const link = el("a", "", el("span", "face", given[0] + family[0]),
+          el("div", "", el("b", "", name), el("small", "", "Born " + formatDate(born)), el("div", "pills", el("span", "tag", "Test Patient"), el("span", "tag", shows))),
+          icon("chevron-right"));
+        link.href = "./launch.html?patient=" + id;
+        return el("li", "", link);
+      }));
     }
 
-    function fillList(id, items, label) {
-      var list = document.getElementById(id);
-      list.textContent = "";
-      if (!items.length) {
-        var empty = document.createElement("li");
-        empty.textContent = "None recorded";
-        list.appendChild(empty);
+    // ---------- 10. Start ----------
+
+    // Chooses the page from the address. #shlink opens a shared summary, and #test-patients
+    // opens that list. Anything else is the patient's own page, or the first page when nobody is signed in.
+    async function start() {
+      if (location.hash.startsWith("#shlink")) {
+        openPage("loading", "Opening the shared summary…");
+        try { showClinicianPage(readSummary(await openSummary())); } catch (error) { openPage("loading", error.message, true); }
         return;
       }
-      items.forEach(function (item) {
-        var li = document.createElement("li");
-        li.textContent = label(item) || "Unnamed";
-        list.appendChild(li);
-      });
-    }
+      if (location.hash === "#test-patients") return showTestPatients();
 
-    // SMART Health Link: encrypt the IPS, host it on the public SHL demo API,
-    // then put that short manifest URL in the link. Spec:
-    // https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html
-    async function createHealthLink(data) {
-      var status = document.getElementById("share-status");
-      status.textContent = "Encrypting the summary…";
-      var jose = await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
-      var bundle = ipsBundle(data);
-      var keyBytes = crypto.getRandomValues(new Uint8Array(32));
-      var key = base64url(keyBytes);
-      var token = await new jose.CompactEncrypt(new TextEncoder().encode(JSON.stringify(bundle)))
-        .setProtectedHeader({ alg: "dir", enc: "A256GCM", cty: "application/fhir+json" })
-        .encrypt(keyBytes);
-
-      status.textContent = "Hosting the encrypted file…";
-      var created = await fetch("https://api.vaxx.link/api/shl", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: "{}"
-      });
-      if (!created.ok) throw new Error("Could not create a health link (" + created.status + ").");
-      var shl = await created.json();
-      var uploaded = await fetch("https://api.vaxx.link/api/shl/" + encodeURIComponent(shl.id) + "/file", {
-        method: "POST",
-        headers: {
-          "content-type": "application/fhir+json",
-          authorization: "Bearer " + shl.managementToken
-        },
-        body: token
-      });
-      if (!uploaded.ok) throw new Error("Could not host the encrypted summary (" + uploaded.status + ").");
-
-      var payload = {
-        url: "https://api.vaxx.link/api/shl/" + shl.id,
-        key: key,
-        label: "International Patient Summary"
-      };
-      var shlink = "shlink:/" + base64url(JSON.stringify(payload));
-      var viewer = "https://viewer.tcpdev.org/shlink.html#" + shlink;
-
-      var box = document.getElementById("share-link");
-      box.hidden = false;
-      box.value = viewer;
-      await drawQr(viewer);
-      status.textContent = "Scan this code, or copy the link.";
-    }
-
-    function drawQr(text) {
-      var holder = document.getElementById("qr");
-      holder.style.display = "block";
-      holder.textContent = "";
-      new QRCode(holder, {
-        text: text,
-        width: 240,
-        height: 240,
-        correctLevel: QRCode.CorrectLevel.L
-      });
-    }
-
-    function ipsBundle(data) {
-      var patient = data.patient;
-      var entries = [entry(patient)];
-      var problems = data.problems.map(entry);
-      var allergies = data.allergies.map(entry);
-      var medications = data.medications.map(entry);
-      var immunizations = data.immunizations.map(entry);
-      var results = data.results.map(entry);
-      entries = entries.concat(problems, allergies, medications, immunizations, results);
-
-      var composition = {
-        resourceType: "Composition",
-        status: "final",
-        type: loinc("60591-5", "Patient summary Document"),
-        subject: { reference: "urn:uuid:" + patient.id },
-        date: new Date().toISOString(),
-        title: "International Patient Summary",
-        author: [{ display: "SMART Patient App" }],
-        section: [
-          section("Problems", "11450-4", problems),
-          section("Allergies and intolerances", "48765-2", allergies),
-          section("Medications", "10160-0", medications),
-          section("Immunizations", "11369-6", immunizations),
-          section("Results", "30954-2", results)
-        ]
-      };
-      entries.unshift(entry(composition));
-
-      return {
-        resourceType: "Bundle",
-        type: "document",
-        timestamp: new Date().toISOString(),
-        entry: entries
-      };
-    }
-
-    function entry(resource) {
-      if (!resource.id) resource.id = crypto.randomUUID();
-      return { fullUrl: "urn:uuid:" + resource.id, resource: resource };
-    }
-
-    function section(title, code, entries) {
-      var section = { title: title, code: loinc(code, title) };
-      if (entries.length) {
-        section.entry = entries.map(function (item) { return { reference: item.fullUrl }; });
-      } else {
-        section.emptyReason = { text: "No information available" };
+      // ready() finishes sign-in. It trades the code in the address bar for an access token, then
+      // gives back a client that can read this one patient.
+      const returning = ["code", "error", "state"].some(name => new URLSearchParams(location.search).has(name));
+      if (returning) openPage("loading", "Loading your record…");
+      let client;
+      try { client = await FHIR.oauth2.ready(); } catch (error) {
+        // Not signed in yet is normal on a first visit, so it is not shown as an error.
+        return returning ? openPage("home", "Sign-in did not finish. Sign in again. " + error.message, true) : openPage("home");
       }
-      return section;
-    }
-
-    function loinc(code, display) {
-      return { coding: [{ system: "http://loinc.org", code: code, display: display }] };
-    }
-
-    function codeText(codeable) {
-      if (!codeable) return "";
-      if (codeable.text) return codeable.text;
-      var coding = (codeable.coding || [])[0];
-      return (coding && (coding.display || coding.code)) || "";
-    }
-
-    function medicationName(resource) {
-      return codeText(resource.medicationCodeableConcept)
-        || (resource.medicationReference && resource.medicationReference.display)
-        || "Medication";
-    }
-
-    function resultLine(resource) {
-      var name = codeText(resource.code) || "Result";
-      var quantity = resource.valueQuantity;
-      if (quantity && quantity.value != null) {
-        return name + ": " + quantity.value + (quantity.unit ? " " + quantity.unit : "");
+      openPage("loading", "Loading your record…");
+      try {
+        showPatientPage(await loadRecord(client));
+        if (returning) history.replaceState(null, "", location.pathname);
+      } catch (error) {
+        openPage("home", "Your record could not be loaded. Sign in again. " + error.message, true);
       }
-      if (resource.valueString) return name + ": " + resource.valueString;
-      return name;
     }
-
-    function formatName(patient) {
-      var names = Array.isArray(patient.name) ? patient.name : [];
-      var name = names.filter(function (item) { return item.use === "official"; })[0] || names[0];
-      if (!name) return "Name not recorded";
-      if (name.text) return name.text;
-      var given = Array.isArray(name.given) ? name.given.join(" ") : "";
-      return (given + " " + (name.family || "")).trim() || "Name not recorded";
-    }
-
-    function formatAge(birthDate) {
-      if (!birthDate) return "age not recorded";
-      var parts = birthDate.split("-");
-      var year = Number(parts[0]);
-      var month = Number(parts[1] || 1) - 1;
-      var day = Number(parts[2] || 1);
-      var today = new Date();
-      var age = today.getFullYear() - year;
-      if (today.getMonth() < month || (today.getMonth() === month && today.getDate() < day)) age -= 1;
-      return age + " years";
-    }
-
-    function base64url(value) {
-      var bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
-      var binary = "";
-      bytes.forEach(function (byte) { binary += String.fromCharCode(byte); });
-      return btoa(binary).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_");
-    }
-
-    function showError(error) {
-      var node = document.getElementById("error");
-      node.hidden = false;
-      node.textContent = (error && error.message) || String(error);
-    }
+    addEventListener("hashchange", () => location.reload());
+    start();
   </script>
 </body>
 </html>

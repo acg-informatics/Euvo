@@ -3,46 +3,52 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sign in | SMART Patient App</title>
+  <title>Sign In | Euvo</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+  <style>
+    body { margin: 0; min-height: 100vh; box-sizing: border-box; display: grid; place-content: center; padding: 1rem; text-align: center; background: radial-gradient(50rem 34rem at 100% 0, #dbe8ff, transparent 66%), radial-gradient(42rem 30rem at 0 100%, #ffe0e4, transparent 66%), radial-gradient(36rem 24rem at 55% 100%, #e9e2ff, transparent 66%), #fcfdff; color: #0f1728; font: 1rem/1.5 -apple-system, system-ui, "Segoe UI", sans-serif; }
+    h1 { margin: 0 0 .5rem; font-size: 2rem; letter-spacing: -.035em; background: linear-gradient(90deg, #e11d48, #7c3aed 55%, #2563eb); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    p { margin: 0; max-width: 28rem; color: #46516a; }
+  </style>
 </head>
 <body>
   <main>
-    <h1>Starting patient sign-in…</h1>
-    <p>You are leaving this page for the SMART sandbox. Sign in there as the patient, then the sandbox sends you back here.</p>
-    <p id="error"></p>
+    <h1>Opening Sign-In…</h1>
+    <p id="message" role="status">The SMART sandbox opens next. Approve access there, and it brings you back to Euvo.</p>
   </main>
   <script>
-    // Patient standalone against the SMART Health IT R4 sandbox.
-    // The sandbox reads the "/sim/..." segment and shows a patient login
-    // because the launch type is patient-standalone (the 3 below).
-    // A different iss on the query string wins, so the SMART Launcher can
-    // still start this same page.
-    var launchOptions = [
-      3, "", "", "AUTO",
-      0, 0, 0,
-      "", "", "", "", "", "", "",
-      0, 1, ""
-    ];
+    "use strict";
+    // Patient standalone launch against the SMART Health IT R4 sandbox. The test patient list passes
+    // one patient as launch.html?patient=ID. Without it, the sandbox shows its own login.
+    const asked = new URLSearchParams(location.search).get("patient") || "";
+    const patient = /^[A-Za-z0-9.-]{1,64}$/.test(asked) ? asked : "";
 
-    var sandboxIss = "https://launch.smarthealthit.org/v/r4/sim/"
-      + btoa(JSON.stringify(launchOptions)).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_")
-      + "/fhir";
+    // The sandbox reads these options from the "/sim/..." part of the address. 3 means patient
+    // standalone. The second value is the chosen patient. The fifth value skips the login list
+    // when a patient was chosen.
+    const options = [3, patient, "", "AUTO", patient ? 1 : 0, 0, 0, "", "", "", "", "", "", "", 0, 1, ""];
+    const simulator = btoa(JSON.stringify(options)).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
 
-    // authorize() redirects the browser. Code after it does not run
-    // unless the sandbox cannot be reached.
+    // authorize() sends the browser to the sandbox. Code after it runs only when the sandbox
+    // cannot be reached.
     FHIR.oauth2.authorize({
-      // Public client. The sandbox does not require a registered secret.
+      // The FHIR server. The library looks up its sign-in addresses from here.
+      iss: `https://launch.smarthealthit.org/v/r4/sim/${simulator}/fhir`,
+      // The app's public name. Code in a browser cannot keep a secret, so there is none here.
       clientId: "my_web_app",
-      // launch/patient asks the sandbox to pick the patient during sign-in.
-      scope: "launch/patient openid fhirUser patient/Patient.read patient/AllergyIntolerance.read patient/Condition.read patient/MedicationRequest.read patient/Immunization.read patient/Observation.read",
-      // Must be this app's index.html. fhir-client turns the relative URL
-      // into the full GitHub Pages URL before sending it.
-      redirectUri: "index.html",
-      iss: sandboxIss
-    }).catch(function (error) {
-      document.querySelector("h1").textContent = "Could not start sign-in";
-      document.getElementById("error").textContent = error.message || String(error);
+      // launch/patient asks which patient was chosen. Every other permission is read only.
+      scope: [
+        "launch/patient openid fhirUser",
+        "patient/Patient.read patient/AllergyIntolerance.read patient/Condition.read",
+        "patient/MedicationRequest.read patient/Medication.read patient/Immunization.read",
+        "patient/Observation.read patient/DiagnosticReport.read patient/Encounter.read patient/CareTeam.read",
+        "patient/Practitioner.read patient/PractitionerRole.read patient/Organization.read"
+      ].join(" "),
+      // The sandbox sends the browser back to this page after sign-in.
+      redirectUri: "index.html"
+    }).catch(error => {
+      document.querySelector("h1").textContent = "Sign-In Could Not Start";
+      document.getElementById("message").textContent = error.message || String(error);
     });
   </script>
 </body>
