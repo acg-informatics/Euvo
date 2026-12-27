@@ -174,9 +174,9 @@ sequenceDiagram
 Fork this repository and keep `.nojekyll`. Under **Settings**, then **Pages**, deploy from the `main` branch and the root folder. The app opens at `https://<owner>.github.io/<repository>/` a few minutes later.
 
 ## Acknowledgements:
-Euvo was built based on the Smart-App repository created by [samoanGuy7](https://github.com/samoanGuy7/Smart-App) and with the assistance of Claude Code (Opus 5.6).
+Austin Griffin (acg-informatics) created Euvo while participating in HL7 International's Break the Code 2026 Fall Build sequence, a program that helps students improve their knowledge and skills related the HL7 FHIR standard via education and hands-on app development. Hl7 International provided the fundamental structure of the app via the Smart-App repository created by [samoanGuy7](https://github.com/samoanGuy7/Smart-App). Further modifications were created with the assistance of Claude Code (Opus 5.6).
 
-This app was also created as a part of HL7 International's Break the Code 2026 Fall Build Sequence, a program that helps students improve their knowledge and skills related to HL7's FHIR standard via education and hands-on app development. Follow the link to learn more: [Break the Code](https://info.hl7.org/break-the-code)
+Follow the link to learn more about the HL7 Break the Code Initiative: [Break the Code](https://info.hl7.org/break-the-code)
 
 Icons: [Lucide](https://lucide.dev), ISC License.
 
