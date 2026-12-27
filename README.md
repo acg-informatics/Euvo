@@ -2,15 +2,15 @@
 
 Euvo is a patient-facing SMART on FHIR app that helps patients with heart failure review and share their cardiac history before a clinical encounter. It puts their cardiac history, medications, vital signs, and other relevant data into one summary, all shareable with a QR code. The app is a set of static files hosted on GitHub Pages, and its data comes from the SMART Health IT R4 sandbox. Euvo was created during HL7’s Break The Code 2026 Fall Build Sequence and only contains **synthetic patients**. In its current form, it is not appropriate for clinical use.
 
-- **App:** https://acg-informatics.github.io/SMART_on_FHIR_Test_App/
-- **Repository:** https://github.com/acg-informatics/SMART_on_FHIR_Test_App
+- **App:** https://acg-informatics.github.io/Euvo/
+- **Repository:** https://github.com/acg-informatics/Euvo
 - **Demonstration:** YouTube link to be added
 
 ## Launch instructions
 
 | Item | Value |
 | --- | --- |
-| Open this URL First | `https://acg-informatics.github.io/SMART_on_FHIR_Test_App/` |
+| Open this URL First | `https://acg-informatics.github.io/Euvo/` |
 | Sandbox | SMART Health IT R4 sandbox (`launch.smarthealthit.org`). `launch.html` already holds its settings. |
 | Launch mode | Patient standalone launch (sandbox launch type `3`) |
 | Settings to enter | None |
