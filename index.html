@@ -1189,7 +1189,7 @@
       };
 
       const [patient, allergies, diagnoses, medicines, ef, studies, stays, visits, immunizations, recent, teams, groups] = await Promise.all([
-        client.patient.read(),
+        client.patient.read({ cache: "no-store" }),
         find("AllergyIntolerance", "&_count=100"),
         find("Condition", "&_count=100"),
         find("MedicationRequest", "&status=active&_count=100"),
@@ -1225,12 +1225,15 @@
       };
     }
 
+    // Sends one request to the server. "no-store" stops the browser from showing an old saved answer.
+    const getFresh = (client, url) => client.request({ url, cache: "no-store" });
+
     // Runs one search. "failed" is kept apart from "none found". "more" means the server has another
     // page. Entries that the record marks as mistakes are left out.
     async function search(client, query) {
       const type = query.split("?")[0];
       try {
-        const bundle = await client.request(query);
+        const bundle = await getFresh(client, query);
         return {
           failed: false,
           more: (bundle.link || []).some(link => link.relation === "next"),
@@ -1253,7 +1256,7 @@
         if (!link?.reference || link.display) return;
         try {
           const inside = (item.contained || []).find(part => "#" + part.id === link.reference);
-          link.display = codeText((inside || await client.request(link.reference)).code);
+          link.display = codeText((inside || await getFresh(client, link.reference)).code);
         } catch (error) {
           link.display = "Medicine name could not load";
         }
@@ -1291,7 +1294,7 @@
       const doctor = { name: link?.display || "", role, place: place?.display || "", phone: "", failed: false };
       const read = async one => {
         if (!/^[A-Za-z]+\/[^/?#]+$/.test(one?.reference)) return null;
-        try { return await client.request(one.reference); } catch (error) { doctor.failed = true; return null; }
+        try { return await getFresh(client, one.reference); } catch (error) { doctor.failed = true; return null; }
       };
       const phone = resource => (resource?.telecom || []).find(contact => contact.system === "phone" && contact.value)?.value || "";
       let person = await read(link);
@@ -2070,6 +2073,8 @@
         // Not signed in yet is normal on a first visit, so it is not shown as an error.
         return returning ? openPage("home", "Sign-in did not finish. Sign in again. " + error.message, true) : openPage("home");
       }
+      // Sign-in that was started and then left, such as with the Back button, has no patient. It is not an error either.
+      if (!returning && !client.patient.id) return openPage("home");
       openPage("loading", "Loading your record…");
       try {
         showPatientPage(await loadRecord(client));
