@@ -1,4 +1,4 @@
-"""Loads the made-up heart failure data that Euvo needs into the public SMART Health IT R4 sandbox.
+"""Loads synthetic heart failure data that Euvo uses into the public SMART Health IT R4 sandbox.
 
 Run it with: python3 add-synthetic-patient-data.py
 It stores ten test patients, and it adds heart failure data to Abdul Koepp, one of the sandbox's own patients.
