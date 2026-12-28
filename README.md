@@ -126,11 +126,11 @@ Instead of recording medical history, medications, and allergies using paper and
 | File | Purpose |
 | --- | --- |
 | `launch.html` | Sends the patient to the sandbox with `FHIR.oauth2.authorize()`. |
-| `index.html` | The whole app: the patient view, the clinician view and the test patient list. The sandbox returns here after sign-in. |
-| `add-synthetic-patient-data.py` | Adds Abdul Koepp's heart failure data and the ten test patients to the sandbox. A second run updates them and moves their dates to today. The app does not use it. |
+| `index.html` | The app: the patient view, the clinician view and the test patient list. The sandbox returns here after sign-in. |
+| `add-synthetic-patient-data.py` | Adds Abdul Koepp's (a synthetic patient) heart failure data and the ten test patients to the sandbox. The app does not need this to run, but it will add data necessary to fully demonstrate the utility of the app. |
 | `health.html` | From the starter app. Checks that the site is being served. |
 | `launch/` | From the starter app, not used by Euvo. |
-| `prompts/observations-and-ui.md` | The starter app's prompt, revised to describe an app with the general shape of Euvo. The app does not use it. |
+| `prompts/observations-and-ui.md` | The starter app's prompt, now revised to create an app with the general shape of Euvo. The app does not this prompt to function. |
 | `.nojekyll` | Tells GitHub Pages to serve the files as they are. |
 
 ## Diagram
