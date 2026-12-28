@@ -4,7 +4,7 @@ Euvo is a patient-facing SMART on FHIR app that helps patients with heart failur
 
 - **App:** https://acg-informatics.github.io/Euvo/
 - **Repository:** https://github.com/acg-informatics/Euvo
-- **Demonstration:** YouTube link to be added
+- **Demonstration:** https://youtu.be/NEvwesk9S-0
 
 ## Launch instructions
 
