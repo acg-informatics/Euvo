@@ -1921,7 +1921,7 @@
       const url = `${LINK_SERVER}/${encodeURIComponent(id)}`;
       const stored = await fetch(url + "/file", { method: "POST", headers: { "content-type": "application/fhir+json", authorization: "Bearer " + managementToken }, body: file });
       if (!stored.ok) throw new Error(`The encrypted summary could not be stored (${stored.status}).`);
-      return "shlink:/" + toLink(JSON.stringify({ url, key: toLink(key), exp, label: "Euvo heart summary" }));
+      return "shlink:/" + toLink(JSON.stringify({ url, key: toLink(key), exp, label: "Euvo Heart Summary" }));
     }
 
     // Runs when the patient selects Create QR Code. The code opens index.html, which shows the clinician
