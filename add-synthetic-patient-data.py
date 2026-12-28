@@ -1,15 +1,18 @@
-"""Stores ten made-up heart failure patients in the public SMART Health IT R4 sandbox.
+"""Loads the made-up heart failure data that Euvo needs into the public SMART Health IT R4 sandbox.
 
-Run it with: python3 add-test-patients.py
-Every record has a fixed ID, so a second run updates the same ten patients and moves their dates
-to today. Each record carries the FHIR label for test data (HTEST). Never put real information here.
+Run it with: python3 add-synthetic-patient-data.py
+It stores ten test patients, and it adds heart failure data to Abdul Koepp, one of the sandbox's own patients.
+The sandbox deletes added data overnight, so run this on the day that the app is used. Dates are counted back
+from today. Every record has a fixed ID, so a second run updates the same records. Never put real information here.
 """
 import datetime
 import json
+import re
 import subprocess
 import sys
 
 SERVER = sys.argv[1] if len(sys.argv) > 1 else "https://r4.smarthealthit.org"
+APP = "https://acg-informatics.github.io/Euvo/"
 LOINC, SNOMED, TERMS = "http://loinc.org", "http://snomed.info/sct", "http://terminology.hl7.org/CodeSystem/"
 TODAY = datetime.date.today()
 
@@ -22,14 +25,12 @@ LABS = [
     ("13457-7", "LDL cholesterol", "mg/dL"), ("2085-9", "HDL cholesterol", "mg/dL"), ("2571-8", "Triglycerides", "mg/dL"), ("4548-4", "Hemoglobin A1c", "%"),
     ("98979-8", "eGFR", "mL/min/1.73 m2"), ("33762-6", "NT-proBNP", "pg/mL"), ("19123-9", "Magnesium", "mg/dL")]
 
-# Shared by all ten patients.
-CLINIC = "Test Heart Clinic"
-HOSPITAL = "Test Hospital"
+CLINICS = {"euvo-test-clinic": "Test Heart Clinic", "euvo-koepp-clinic": "Alder Creek Heart Clinic"}
 DOCTORS = {"ellwick": ("Nora", "Ellwick", "555-0142"), "renner": ("Paul", "Renner", "555-0155"),
            "tarsley": ("Owen", "Tarsley", "555-0167"), "marsh": ("Lena", "Marsh", "555-0178")}
 ONCE, TWICE = "One tablet, once a day", "One tablet, twice a day"
 
-# "days" always means days before today. Readings go from the first to the last of 13 weeks.
+# "days" always means days before today. A pair of home readings is the first and the last of 13 weeks.
 PATIENTS = [
     {
         "name": ("Mr.", "Walter"), "sex": "male", "born": "1956-04-12", "height": 178, "doctors": ("ellwick", "tarsley"),
@@ -190,6 +191,26 @@ PATIENTS = [
     }
 ]
 
+# Abdul Koepp is already in the sandbox. Only what his record does not have is added.
+KOEPP = {
+    "doctors": ("ellwick", "tarsley"), "clinic": "euvo-koepp-clinic", "hospital": "Alder Creek Heart Clinic", "discharge": None, "ordered": 125,
+    "diagnoses": [("84114007", "Heart failure", 680)],
+    "echo": [(680, 28, "LVEF 28%, severely reduced. LV dilated with global hypokinesis. Moderate mitral regurgitation. No LV thrombus seen."),
+             (475, 35, "LVEF 35%, improved from 28%. LV mildly dilated. Mild to moderate mitral regurgitation."),
+             (125, 40, "LVEF 40%, improved from 35%. Mild global hypokinesis. Mild mitral regurgitation. Normal RV size and function.")],
+    "stay": (131, 4, "Acute on chronic heart failure"),
+    "ecg": "Sinus rhythm, 88 beats/min. No acute ST-segment changes.",
+    "xray": "Pulmonary vascular congestion. Small bilateral pleural effusions. Enlarged cardiac silhouette.",
+    "weight": [85.5, 84.9, 84.4, 83.9, 83.2, 82.8, 82.4], "pressure": [(128, 80), (126, 79), (124, 78), (121, 76), (119, 74), (117, 73), (116, 72)],
+    "heart": [80, 77, 75, 72, 69, 66, 64], "breaths": [19, 18, 18, 17, 17, 16, 16], "oxygen": [94, 95, 95, 96, 96, 97, 97],
+    "temperature": [36.8, 36.9, 36.8, 37.0, 36.9, 36.8, 36.9],
+    "labs": [138, 4.6, 102, 26, 22, 1.18, 102, 9.3, 6.8, 4.52, 13.6, 41.2, 13.4, 224, 82, 44, 120, 5.8],
+    "medicines": [("Carvedilol 12.5 MG Oral Tablet", TWICE), ("Sacubitril 49 MG / Valsartan 51 MG Oral Tablet", TWICE), ("Spironolactone 25 MG Oral Tablet", ONCE),
+                  ("Dapagliflozin 10 MG Oral Tablet", ONCE), ("Furosemide 40 MG Oral Tablet", ONCE), ("Digoxin 0.125 MG Oral Tablet", ONCE),
+                  ("Atorvastatin 40 MG Oral Tablet", ONCE), ("Metformin 500 MG Oral Tablet", TWICE)],
+    "allergy": ("91936005", "Allergy to penicillin", "Hives"), "vaccines": [("Influenza, seasonal", 83)]
+}
+
 
 def ask(method, path, body=None):
     """Sends one request with curl. Stops with the server's own words when it refuses."""
@@ -206,6 +227,23 @@ def ask(method, path, body=None):
     return answer
 
 
+def search(path):
+    """Reads every page of one search."""
+    items = []
+    while path:
+        page = ask("GET", path)
+        items += [entry["resource"] for entry in page.get("entry", [])]
+        path = next((re.sub(r"^https?://[^/?]+", "", link["url"]) for link in page.get("link", []) if link["relation"] == "next"), None)
+    return items
+
+
+def store(resources):
+    """Sends records together. The server creates each one, or updates the one with the same ID."""
+    label = {"security": [{"system": TERMS + "v3-ActReason", "code": "HTEST", "display": "test health data"}]}
+    ask("POST", "", {"resourceType": "Bundle", "type": "transaction", "entry": [
+        {"resource": {**one, "meta": label}, "request": {"method": "PUT", "url": one["resourceType"] + "/" + one["id"]}} for one in resources]})
+
+
 def ago(days):
     return (TODAY - datetime.timedelta(days=days)).isoformat()
 
@@ -218,20 +256,28 @@ def amount(value, unit):
     return {"value": value, **({"unit": unit} if unit else {})}
 
 
-def store(resources):
-    """Sends records together. The server creates each one, or updates the one with the same ID."""
-    label = {"security": [{"system": TERMS + "v3-ActReason", "code": "HTEST", "display": "test health data"}]}
-    ask("POST", "", {"resourceType": "Bundle", "type": "transaction", "entry": [
-        {"resource": {**one, "meta": label}, "request": {"method": "PUT", "url": one["resourceType"] + "/" + one["id"]}} for one in resources]})
+def codes(resource):
+    return {coding.get("code") for coding in resource.get("code", {}).get("coding", [])}
 
 
-def records(number, person):
-    """Builds every record of one patient."""
-    patient = f"euvo-test-{number:02d}"
+def seven(readings):
+    """Gives seven home readings. A pair is filled in evenly from its first value to its last."""
+    first, last = readings[0], readings[-1]
+    return readings if len(readings) == 7 else [round(first + (last - first) * step / 6) for step in range(7)]
+
+
+def patient_record(key, person):
+    prefix, given = person["name"]
+    return {"resourceType": "Patient", "id": key, "active": True, "name": [{"use": "official", "prefix": [prefix], "given": [given], "family": "Testpatient"}],
+            "gender": person["sex"], "birthDate": person["born"], "identifier": [{"type": words(TERMS + "v2-0203", "MR", "Medical record number"), "value": "TEST-00" + key[-2:]}]}
+
+
+def history(key, patient, person):
+    """Builds the heart failure history of one patient. "key" starts the ID of each record."""
     who, made = {"reference": "Patient/" + patient}, []
 
     def add(kind, **fields):
-        made.append({"resourceType": kind, "id": f"{patient}-{len(made):03d}" if made else patient, **fields})
+        made.append({"resourceType": kind, "id": f"{key}-{len(made) + 1:03d}", **fields})
 
     def result(code, text, days, **value):
         add("Observation", status="final", subject=who, code=words(LOINC, code, text), effectiveDateTime=ago(days), **value)
@@ -239,11 +285,8 @@ def records(number, person):
     def report(category, code, text, days, conclusion):
         add("DiagnosticReport", status="final", subject=who, category=[words(LOINC, *category)], code=words(LOINC, code, text), effectiveDateTime=ago(days), conclusion=conclusion)
 
-    prefix, given = person["name"]
-    add("Patient", active=True, name=[{"use": "official", "prefix": [prefix], "given": [given], "family": "Testpatient"}], gender=person["sex"], birthDate=person["born"],
-        identifier=[{"type": words(TERMS + "v2-0203", "MR", "Medical record number"), "value": f"TEST-{number:04d}"}])
     add("CareTeam", status="active", subject=who, participant=[
-        {"role": [{"text": role}], "member": {"reference": "Practitioner/euvo-test-" + doctor}, "onBehalfOf": {"reference": "Organization/euvo-test-clinic"}}
+        {"role": [{"text": role}], "member": {"reference": "Practitioner/euvo-test-" + doctor}, "onBehalfOf": {"reference": "Organization/" + person.get("clinic", "euvo-test-clinic")}}
         for role, doctor in zip(("Primary care provider", "Cardiologist"), person["doctors"])])
     for code, text, days in person["diagnoses"]:
         add("Condition", subject=who, code=words(SNOMED, code, text), onsetDateTime=ago(days), clinicalStatus={"coding": [{"system": TERMS + "condition-clinical", "code": "active"}]})
@@ -251,15 +294,16 @@ def records(number, person):
     code, text, reaction = person["allergy"]
     add("AllergyIntolerance", patient=who, code=words(SNOMED, code, text), clinicalStatus={"coding": [{"system": TERMS + "allergyintolerance-clinical", "code": "active"}]},
         **({"reaction": [{"manifestation": [{"text": reaction}]}]} if reaction else {}))
-    for text, days in (("Influenza, seasonal", 70), ("COVID-19", 84), ("Pneumococcal conjugate", 1100)):
+    for text, days in person.get("vaccines", [("Influenza, seasonal", 70), ("COVID-19", 84), ("Pneumococcal conjugate", 1100)]):
         add("Immunization", status="completed", patient=who, vaccineCode={"text": text}, occurrenceDateTime=ago(days))
     for text, dose in person["medicines"]:
-        add("MedicationRequest", status="active", intent="order", subject=who, authoredOn=ago(60), medicationCodeableConcept={"text": text}, dosageInstruction=[{"text": dose}])
+        add("MedicationRequest", status="active", intent="order", subject=who, authoredOn=ago(person.get("ordered", 60)), medicationCodeableConcept={"text": text}, dosageInstruction=[{"text": dose}])
 
     # The hospital stay, with the ECG and the X-ray from its first day.
     days, nights, reason = person["stay"]
-    add("Encounter", status="finished", subject=who, period={"start": ago(days), "end": ago(days - nights)}, reasonCode=[{"text": reason}], serviceProvider={"display": HOSPITAL},
-        hospitalization={"dischargeDisposition": words(TERMS + "discharge-disposition", "home", "Home")}, **{"class": {"system": TERMS + "v3-ActCode", "code": "IMP"}})
+    home = {"hospitalization": {"dischargeDisposition": words(TERMS + "discharge-disposition", "home", "Home")}} if person.get("discharge", "Home") else {}
+    add("Encounter", status="finished", subject=who, period={"start": ago(days), "end": ago(days - nights)}, reasonCode=[{"text": reason}],
+        serviceProvider={"display": person.get("hospital", "Test Hospital")}, **home, **{"class": {"system": TERMS + "v3-ActCode", "code": "IMP"}})
     heart, xray = ("LP29708-2", "Cardiology"), ("LP29684-5", "Radiology")
     report(heart, "11524-6", "12-Lead ECG", days, person["ecg"])
     report(xray, "36643-5", "Chest X-Ray", days, person["xray"])
@@ -267,36 +311,82 @@ def records(number, person):
         result("10230-1", "Left ventricular ejection fraction", days, valueQuantity=amount(value, "%"), method={"text": "Echocardiogram"})
         report(heart, "42148-7", "Echocardiogram", days, conclusion)
 
-    # Seven sets of home readings, two weeks apart. Each moves from the first value to the last.
+    # Seven sets of home readings, two weeks apart.
+    top, bottom = (seven(side) for side in zip(*person["pressure"]))
+    others = [("8867-4", "Heart rate", "/min", seven(person["heart"])), ("9279-1", "Respiratory rate", "/min", seven(person["breaths"])),
+              ("2708-6", "Oxygen saturation", "%", seven(person["oxygen"])), ("8310-5", "Body temperature", "Cel", person.get("temperature", [36.8, 36.9, 36.7, 37.0, 36.9, 36.8, 36.9]))]
     for step, weight in enumerate(person["weight"]):
-        days, between = 86 - 14 * step, lambda pair: round(pair[0] + (pair[1] - pair[0]) * step / 6)
-        top, bottom = zip(*person["pressure"])
-        result("85354-9", "Blood pressure", days, component=[{"code": words(LOINC, "8480-6", "Systolic"), "valueQuantity": amount(between(top), "mmHg")},
-                                                             {"code": words(LOINC, "8462-4", "Diastolic"), "valueQuantity": amount(between(bottom), "mmHg")}])
+        days = 86 - 14 * step
+        result("85354-9", "Blood pressure", days, component=[{"code": words(LOINC, "8480-6", "Systolic"), "valueQuantity": amount(top[step], "mmHg")},
+                                                             {"code": words(LOINC, "8462-4", "Diastolic"), "valueQuantity": amount(bottom[step], "mmHg")}])
         result("29463-7", "Body weight", days, valueQuantity=amount(weight, "kg"))
-        result("8867-4", "Heart rate", days, valueQuantity=amount(between(person["heart"]), "/min"))
-        result("9279-1", "Respiratory rate", days, valueQuantity=amount(between(person["breaths"]), "/min"))
-        result("2708-6", "Oxygen saturation", days, valueQuantity=amount(between(person["oxygen"]), "%"))
-        result("8310-5", "Body temperature", days, valueQuantity=amount((36.8, 36.9, 36.7, 37.0, 36.9, 36.8, 36.9)[step], "Cel"))
+        for code, text, unit, values in others:
+            result(code, text, days, valueQuantity=amount(values[step], unit))
 
     # The labs from 30 days ago.
-    labs = [(*lab[:2], value, lab[2]) for lab, value in zip(LABS, person["labs"])]
+    labs = [(code, text, value, unit) for (code, text, unit), value in zip(LABS, person["labs"])]
     value = {text: number for _, text, number, _ in labs}
     red, hemoglobin, hematocrit = value["Red blood cells"], value["Hemoglobin"], value["Hematocrit"]
     labs += [("787-2", "MCV", round(hematocrit / red * 10, 1), "fL"), ("785-6", "MCH", round(hemoglobin / red * 10, 1), "pg"), ("786-4", "MCHC", round(hemoglobin / hematocrit * 100, 1), "g/dL"),
-             ("2093-3", "Total cholesterol", round(value["LDL cholesterol"] + value["HDL cholesterol"] + value["Triglycerides"] / 5), "mg/dL"),
-             ("8302-2", "Body height", person["height"], "cm")]
-    for code, text, number_found, unit in labs + person.get("others", []):
-        result(code, text, 30, valueQuantity=amount(number_found, unit))
+             ("2093-3", "Total cholesterol", round(value["LDL cholesterol"] + value["HDL cholesterol"] + value["Triglycerides"] / 5), "mg/dL")]
+    if "height" in person:
+        labs.append(("8302-2", "Body height", person["height"], "cm"))
+    for code, text, number, unit in labs + person.get("others", []):
+        result(code, text, 30, valueQuantity=amount(number, unit))
     return made
 
 
-store([{"resourceType": "Organization", "id": "euvo-test-clinic", "name": CLINIC}] + [
+def missing(made, patient, key):
+    """Leaves out what the patient's own record already has. Records from an earlier run are updated."""
+    def own(kind):
+        return [one for one in search(f"/{kind}?patient=Patient/{patient}&_count=100") if not one["id"].startswith(key)]
+
+    record = {kind: own(kind) for kind in ("Condition", "Observation", "MedicationRequest", "Encounter", "DiagnosticReport", "AllergyIntolerance", "Immunization")}
+    text = {kind: json.dumps(items).lower() for kind, items in record.items()}
+    active = json.dumps([one for one in record["MedicationRequest"] if one.get("status") == "active"]).lower()
+    tests = set().union(*(codes(one) for one in record["Observation"] if one.get("effectiveDateTime", "") >= ago(90) or "10230-1" in codes(one)))
+    has = {
+        "Condition": lambda one: any(code in text["Condition"] for code in ("84114007", "42343007", "88805009")),
+        "Observation": lambda one: codes(one) & tests,
+        "MedicationRequest": lambda one: one["medicationCodeableConcept"]["text"].split()[0].lower() in active,
+        "Encounter": lambda one: "heart failure" in text["Encounter"],
+        # The sandbox deletes doctors overnight but keeps the care team that names them, so the team is always stored.
+        "CareTeam": lambda one: False,
+        "DiagnosticReport": lambda one: "lvef" in text["DiagnosticReport"],
+        "AllergyIntolerance": lambda one: record["AllergyIntolerance"],
+        "Immunization": lambda one: record["Immunization"]
+    }
+    return [one for one in made if not has[one["resourceType"]](one)]
+
+
+def confirm(name, patient, count):
+    """Reads the ejection fractions back with a search, as the app does."""
+    found = sorted((one["effectiveDateTime"], one["valueQuantity"]["value"]) for one in search(f"/Observation?patient={patient}&code={LOINC}|10230-1&_count=100"))
+    if not found:
+        raise SystemExit(f"STOPPED. {name} was stored, but no ejection fraction could be read back. Run this again.")
+    print(f"Ready: {name}, {count} records, EF " + ", ".join(f"{value:g}%" for _, value in found), flush=True)
+
+
+print("Loading. This can take a few minutes.", flush=True)
+store([{"resourceType": "Organization", "id": key, "name": name} for key, name in CLINICS.items()] + [
     {"resourceType": "Practitioner", "id": "euvo-test-" + key, "name": [{"prefix": ["Dr."], "given": [given], "family": family}], "telecom": [{"system": "phone", "value": phone}]}
     for key, (given, family, phone) in DOCTORS.items()])
 for number, person in enumerate(PATIENTS, 1):
-    made = records(number, person)
+    key = f"euvo-test-{number:02d}"
+    made = [patient_record(key, person)] + history(key, key, person)
     store(made)
-    stored = ask("GET", "/Patient/" + made[0]["id"])
-    print(f"{number} of {len(PATIENTS)}: {stored['name'][0]['given'][0]} {stored['name'][0]['family']}, {len(made)} records, ID {stored['id']}")
-print("DONE. All", len(PATIENTS), "test patients are in the sandbox.")
+    confirm(person["name"][1] + " Testpatient", key, len(made))
+
+matches = search("/Patient?given=Abdul&family=Koepp&_count=20")
+if len(matches) == 1:
+    abdul, numbers = matches[0], matches[0].get("identifier", [])
+    if '"MR"' not in json.dumps(numbers):
+        number = {"type": words(TERMS + "v2-0203", "MR", "Medical record number"), "value": "TEST-0011"}
+        ask("PUT", "/Patient/" + abdul["id"], {**abdul, "identifier": numbers + [number]})
+    made = missing(history("euvo-koepp", abdul["id"], KOEPP), abdul["id"], "euvo-koepp")
+    if made:
+        store(made)
+    confirm("Abdul Koepp", abdul["id"], len(made))
+    print("DONE. All 11 patients are ready. Open " + APP)
+else:
+    print(f"PARTLY DONE. The ten test patients are ready. Abdul Koepp was not changed, because the sandbox has {len(matches)} patients with that name.")

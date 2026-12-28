@@ -25,7 +25,7 @@ Steps:
 6. Under **Share**, select **Create QR Code**. Scan it with a second phone, or select **See What The Clinician Sees**.
 7. Select **Sign Out**, which erases the answers from the browser.
 
-Anyone can change the patient data inside the sandbox, so Abdul Koepp's heart failure data could be missing. If it is, select **Review a Test Patient** on the first page and pick one of the ten test patients. If sign-in fails, open the first URL in a new tab and try once more.
+Anyone can change the patient data inside the sandbox, so Abdul Koepp's heart failure data could be missing. If it is, select **Review a Test Patient** on the first page and pick one of the ten test patients. The sandbox also deletes added data overnight. If the test patients are missing too, run `python3 add-synthetic-patient-data.py` from a copy of this repository, which restores all of it. If sign-in fails, open the first URL in a new tab and try once more.
 
 ## Requirement 1: Working App and Clear Purpose
 
@@ -127,7 +127,7 @@ Instead of recording medical history, medications, and allergies using paper and
 | --- | --- |
 | `launch.html` | Sends the patient to the sandbox with `FHIR.oauth2.authorize()`. |
 | `index.html` | The whole app: the patient view, the clinician view and the test patient list. The sandbox returns here after sign-in. |
-| `add-test-patients.py` | Stores the ten test patients in the sandbox. A second run updates them and moves their dates to today. The app does not use it. |
+| `add-synthetic-patient-data.py` | Adds Abdul Koepp's heart failure data and the ten test patients to the sandbox. A second run updates them and moves their dates to today. The app does not use it. |
 | `health.html` | From the starter app. Checks that the site is being served. |
 | `launch/` | From the starter app, not used by Euvo. |
 | `prompts/observations-and-ui.md` | The starter app's prompt, revised to describe an app with the general shape of Euvo. The app does not use it. |
